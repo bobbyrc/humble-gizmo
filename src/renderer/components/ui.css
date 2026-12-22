@@ -10,7 +10,8 @@
   cursor: pointer;
   transition: background-color 0.12s;
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -18,7 +19,7 @@
   background: var(--primary-bg);
   color: var(--primary-fg);
 }
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--primary-bg-hover);
 }
 .btn-secondary {
@@ -26,7 +27,7 @@
   color: var(--ink);
   border-color: var(--ink);
 }
-.btn-secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--tab-soft);
 }
 .btn-danger {
@@ -34,7 +35,7 @@
   color: var(--void);
   border-color: var(--void);
 }
-.btn-danger:hover:not(:disabled) {
+.btn-danger:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--void-bg);
 }
 .btn-link {
@@ -49,7 +50,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.btn-link:hover:not(:disabled) {
+.btn-link:hover:not(:disabled):not([aria-disabled='true']) {
   background: transparent;
   color: var(--carbon);
 }
@@ -63,9 +64,23 @@
 }
 .checkbox input {
   accent-color: var(--carbon);
+  flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
+}
+/* Chromium paints an empty dark checkbox brown-grey, off the navy palette. */
+@media (prefers-color-scheme: dark) {
+  input[type='checkbox']:not(:checked):not(:indeterminate) {
+    appearance: none;
+    box-sizing: border-box;
+    background: var(--ground);
+    border: 1.5px solid var(--ink-2);
+    border-radius: var(--radius);
+  }
+  input[type='checkbox']:not(:checked):not(:indeterminate):disabled {
+    opacity: 0.45;
+  }
 }
 
 .pill {
@@ -162,10 +177,6 @@
   border-color: var(--void);
   background: var(--void-bg);
 }
-.banner-ok {
-  border-color: var(--carbon);
-  background: var(--carbon-copy);
-}
 
 .tabs-list {
   display: flex;
@@ -193,6 +204,10 @@
 .tabs-list [role='tab'][aria-selected='true'] {
   background: var(--sheet);
   color: var(--ink);
+}
+/* clip-path cuts off an outside ring, so the ring sits inside the tab. */
+.tabs-list [role='tab']:focus-visible {
+  outline-offset: -4px;
 }
 .tabs-count {
   margin-left: 8px;
@@ -242,12 +257,16 @@
 .dialog-body {
   margin-bottom: var(--s4);
 }
+.dialog-confirm {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--s4);
+}
 .dialog-input {
   width: 100%;
   box-sizing: border-box;
   height: 36px;
   padding: 0 var(--s3);
-  margin-bottom: var(--s4);
   border: 1.5px solid var(--ink-2);
   border-radius: var(--radius);
   background: var(--sheet);

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import History from '../../src/renderer/screens/History'
 import { NavProvider } from '../../src/renderer/nav'
 import { bridgeError, mockGizmo } from './mockGizmo'
@@ -27,8 +27,11 @@ function renderScreen(): void {
   )
 }
 
-const exportBtn = (): HTMLButtonElement =>
-  screen.getByRole('button', { name: /^Export/ }) as HTMLButtonElement
+const openExport = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'Export to CSV' }))
+}
+const saveBtn = (): HTMLButtonElement =>
+  screen.getByRole('button', { name: 'Save CSV file…' }) as HTMLButtonElement
 
 describe('History', () => {
   it('lists records with outcome pills', async () => {
@@ -66,9 +69,10 @@ describe('History', () => {
     mockGizmo()
     renderScreen()
     await screen.findByText('Nothing redeemed yet.')
-    expect(exportBtn().disabled).toBe(false)
-    fireEvent.click(screen.getByLabelText('Include revealed'))
-    expect(exportBtn().disabled).toBe(true)
+    openExport()
+    expect(saveBtn().disabled).toBe(false)
+    fireEvent.click(screen.getByLabelText('Keys already revealed'))
+    expect(saveBtn().disabled).toBe(true)
     expect(screen.getByText('Nothing to export')).toBeTruthy()
   })
 
@@ -78,7 +82,8 @@ describe('History', () => {
     })
     renderScreen()
     await screen.findByText('Nothing redeemed yet.')
-    fireEvent.click(exportBtn())
+    openExport()
+    fireEvent.click(saveBtn())
     expect(await screen.findByText('Saved to /tmp/k.csv')).toBeTruthy()
     expect(api.exportCsv).toHaveBeenCalledWith({
       steamOnly: true,
@@ -93,7 +98,8 @@ describe('History', () => {
     const api = mockGizmo()
     renderScreen()
     await screen.findByText('Nothing redeemed yet.')
-    fireEvent.click(exportBtn())
+    openExport()
+    fireEvent.click(saveBtn())
     await waitFor(() => expect(api.exportCsv).toHaveBeenCalled())
     expect(screen.queryByText(/Saved to/)).toBeNull()
   })
@@ -102,13 +108,16 @@ describe('History', () => {
     mockGizmo()
     renderScreen()
     await screen.findByText('Nothing redeemed yet.')
-    const reveal = screen.getByLabelText('Reveal all unrevealed keys first') as HTMLInputElement
+    openExport()
+    const reveal = screen.getByLabelText(
+      'Reveal those first (uses up gift links)'
+    ) as HTMLInputElement
     expect(reveal.disabled).toBe(true)
-    fireEvent.click(screen.getByLabelText('Include unrevealed'))
+    fireEvent.click(screen.getByLabelText('Keys not revealed yet'))
     expect(reveal.disabled).toBe(false)
     fireEvent.click(reveal)
     expect(reveal.checked).toBe(true)
-    fireEvent.click(screen.getByLabelText('Include unrevealed'))
+    fireEvent.click(screen.getByLabelText('Keys not revealed yet'))
     expect(reveal.checked).toBe(false)
     expect(reveal.disabled).toBe(true)
   })
@@ -117,10 +126,11 @@ describe('History', () => {
     const api = mockGizmo()
     renderScreen()
     await screen.findByText('Nothing redeemed yet.')
-    fireEvent.click(screen.getByLabelText('Include unrevealed'))
-    fireEvent.click(screen.getByLabelText('Reveal all unrevealed keys first'))
+    openExport()
+    fireEvent.click(screen.getByLabelText('Keys not revealed yet'))
+    fireEvent.click(screen.getByLabelText('Reveal those first (uses up gift links)'))
     fireEvent.click(screen.getByLabelText('Add “already owned on Steam” column'))
-    fireEvent.click(exportBtn())
+    fireEvent.click(saveBtn())
     expect(api.exportCsv).not.toHaveBeenCalled()
     expect(screen.getByText(/can't be undone/)).toBeTruthy()
     const confirm = screen.getByRole('button', { name: 'Reveal and export' }) as HTMLButtonElement
@@ -142,12 +152,85 @@ describe('History', () => {
     const api = mockGizmo()
     renderScreen()
     await screen.findByText('Nothing redeemed yet.')
-    fireEvent.click(screen.getByLabelText('Include unrevealed'))
-    fireEvent.click(screen.getByLabelText('Reveal all unrevealed keys first'))
-    fireEvent.click(exportBtn())
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    openExport()
+    fireEvent.click(screen.getByLabelText('Keys not revealed yet'))
+    fireEvent.click(screen.getByLabelText('Reveal those first (uses up gift links)'))
+    fireEvent.click(saveBtn())
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(api.exportCsv).not.toHaveBeenCalled()
+  })
+
+  it('shows a failed-save message after a generic export error, and saving again retries only the export', async () => {
+    const api = mockGizmo({
+      history: vi.fn(async () => []),
+      exportCsv: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValueOnce({ saved: true, path: '/tmp/k.csv' })
+    })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(await screen.findByText("The file wasn't saved. Try again.")).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    fireEvent.click(saveBtn())
+    expect(await screen.findByText('Saved to /tmp/k.csv')).toBeTruthy()
+    expect(api.exportCsv).toHaveBeenCalledTimes(2)
+    expect(api.history).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for REVEAL again when saving again after a failed reveal-all export', async () => {
+    const api = mockGizmo({ exportCsv: vi.fn().mockRejectedValue(new Error('boom')) })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(screen.getByLabelText('Keys not revealed yet'))
+    fireEvent.click(screen.getByLabelText('Reveal those first (uses up gift links)'))
+    fireEvent.click(saveBtn())
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'REVEAL' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal and export' }))
+    expect(await screen.findByText("The file wasn't saved. Try again.")).toBeTruthy()
+    fireEvent.click(saveBtn())
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(api.exportCsv).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the sign-in banner when an export fails with an expired session', async () => {
+    mockGizmo({
+      exportCsv: vi.fn().mockRejectedValue(bridgeError('SessionExpiredError', 'humble'))
+    })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(await screen.findByText('Sign in to Humble again')).toBeTruthy()
+    expect(screen.queryByText("The file wasn't saved. Try again.")).toBeNull()
+  })
+
+  it('disables Cancel while saving', async () => {
+    mockGizmo({ exportCsv: vi.fn(() => new Promise<never>(() => undefined)) })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(screen.getByText('Saving…')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(
+      true
+    )
+  })
+
+  it('shows the options only after Export to CSV is clicked, and returns focus to that button on Cancel', async () => {
+    mockGizmo()
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    expect(screen.queryByLabelText('Steam keys only')).toBeNull()
+    openExport()
+    expect(document.activeElement).toBe(screen.getByLabelText('Steam keys only'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByLabelText('Steam keys only')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Export to CSV' }))
   })
 
   it('shows a retry banner when history fails to load', async () => {
@@ -182,5 +265,18 @@ describe('History', () => {
     expect(api.openExternal).toHaveBeenCalledWith(
       'https://github.com/bobbyrc/humble-gizmo/releases'
     )
+  })
+
+  it('keeps focus on Save while its export is pending and ignores a second click', async () => {
+    const api = mockGizmo({ exportCsv: vi.fn(() => new Promise<never>(() => undefined)) })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    saveBtn().focus()
+    fireEvent.click(saveBtn())
+    await waitFor(() => expect(saveBtn().getAttribute('aria-disabled')).toBe('true'))
+    expect(document.activeElement).toBe(saveBtn())
+    fireEvent.click(saveBtn())
+    expect(api.exportCsv).toHaveBeenCalledTimes(1)
   })
 })

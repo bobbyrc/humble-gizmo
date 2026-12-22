@@ -1,5 +1,5 @@
 import type { LibrarySummary } from '../shared/ipc'
-import type { ReviewItem, RunEvent } from '../shared/types'
+import type { ReviewItem, RunEvent, Service } from '../shared/types'
 import { gizmo } from './gizmo'
 
 let lastReview: ReviewItem[] = []
@@ -33,6 +33,7 @@ export function nameFor(id: string): string {
 // --- Run session: buffers run events so Run can mount late or re-mount mid-run. ---
 let events: RunEvent[] = []
 let active = false
+let total = 0
 let stopGizmo: (() => void) | null = null
 const listeners = new Set<(e: RunEvent) => void>()
 
@@ -47,9 +48,10 @@ function handle(e: RunEvent): void {
 }
 
 /** Call BEFORE gizmo.startRun so no event is missed. Resets the buffer. */
-export function beginRunSession(): void {
+export function beginRunSession(count: number): void {
   events = []
   active = true
+  total = count
   if (!stopGizmo) stopGizmo = gizmo.onRunEvent(handle)
 }
 
@@ -68,12 +70,29 @@ export function isRunActive(): boolean {
   return active
 }
 
-/** Drops the session and its gizmo listener (used by tests). */
-export function resetRunSession(): void {
+export function getRunTotal(): number {
+  return total
+}
+
+/** Ends the session without a finish event, for when startRun fails before any run starts. */
+export function cancelRunSession(): void {
   stopGizmo?.()
   stopGizmo = null
   events = []
   active = false
+  total = 0
+}
+
+/** Drops the session and its gizmo listener (used by tests). */
+export function resetRunSession(): void {
+  cancelRunSession()
   freshLibrary = null
   listeners.clear()
+}
+
+/** Maps a 'stopped' reason to the service the user must sign in to again, if any. */
+export function signedOutService(
+  reason: Extract<RunEvent, { type: 'stopped' }>['reason']
+): Service | null {
+  return reason === 'steam-signed-out' ? 'steam' : reason === 'humble-signed-out' ? 'humble' : null
 }

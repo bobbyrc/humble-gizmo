@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Service, Settings } from '../shared/types'
 import { gizmo } from './gizmo'
 import { NavProvider, useNav, type Screen } from './nav'
+import { signedOutService, subscribeRun } from './runState'
 import { Banner, Spinner } from './components/ui'
 import Welcome from './screens/Welcome'
 import SignIn from './screens/SignIn'
 import Review from './screens/Review'
 import Run from './screens/Run'
-import Choice from './screens/Choice'
 import History from './screens/History'
 import Settings_ from './screens/Settings'
 import './app.css'
@@ -16,7 +16,6 @@ type Status = Record<Service, boolean>
 
 const NAV_ITEMS: { label: string; screen: Screen }[] = [
   { label: 'Redeem', screen: 'review' },
-  { label: 'Humble Choice', screen: 'choice' },
   { label: 'History', screen: 'history' },
   { label: 'Settings', screen: 'settings' }
 ]
@@ -49,7 +48,15 @@ function Wordmark({ variant }: { variant: 'rail' | 'card' }): React.JSX.Element 
   )
 }
 
-function ScreenView({ screen }: { screen: Screen }): React.JSX.Element {
+function ScreenView({
+  screen,
+  status,
+  onAccountChange
+}: {
+  screen: Screen
+  status: Status
+  onAccountChange: (service: Service, signedIn: boolean) => void
+}): React.JSX.Element {
   switch (screen) {
     case 'welcome':
       return <Welcome />
@@ -59,22 +66,40 @@ function ScreenView({ screen }: { screen: Screen }): React.JSX.Element {
       return <Review />
     case 'run':
       return <Run />
-    case 'choice':
-      return <Choice />
     case 'history':
       return <History />
     case 'settings':
-      return <Settings_ />
+      return <Settings_ status={status} onAccountChange={onAccountChange} />
   }
 }
 
 function Shell({ initialStatus }: { initialStatus: Status }): React.JSX.Element {
   const { screen, go } = useNav()
   const [status, setStatus] = useState<Status>(initialStatus)
+  // A poll that started before an account change must not overwrite the newer answer.
+  const statusVersion = useRef(0)
+
+  const setAccount = useCallback((service: Service, signedIn: boolean) => {
+    statusVersion.current += 1
+    setStatus((s) => ({ ...s, [service]: signedIn }))
+  }, [])
+
+  // A run that stops because an account is signed out must show that account as signed out.
+  useEffect(
+    () =>
+      subscribeRun((e) => {
+        if (e.type !== 'stopped') return
+        const s = signedOutService(e.reason)
+        if (s) setAccount(s, false)
+      }),
+    [setAccount]
+  )
 
   const refresh = useCallback(async () => {
+    const version = statusVersion.current
     try {
-      setStatus(await gizmo.status())
+      const s = await gizmo.status()
+      if (version === statusVersion.current) setStatus(s)
     } catch {
       // Keep the last known status; the next screen change polls again.
     }
@@ -82,10 +107,11 @@ function Shell({ initialStatus }: { initialStatus: Status }): React.JSX.Element 
 
   useEffect(() => {
     let cancelled = false
+    const version = statusVersion.current
     gizmo
       .status()
       .then((s) => {
-        if (!cancelled) setStatus(s)
+        if (!cancelled && version === statusVersion.current) setStatus(s)
       })
       .catch(() => undefined) // keep the last known status
     return () => {
@@ -99,7 +125,7 @@ function Shell({ initialStatus }: { initialStatus: Status }): React.JSX.Element 
         <main className="shell-card-inner">
           <Wordmark variant="card" />
           <div className="shell-card-body">
-            <ScreenView screen={screen} />
+            <ScreenView screen={screen} status={status} onAccountChange={setAccount} />
           </div>
         </main>
       </div>
@@ -145,7 +171,9 @@ function Shell({ initialStatus }: { initialStatus: Status }): React.JSX.Element 
                 className="account-row"
                 onClick={async () => {
                   try {
-                    await gizmo.signIn(service)
+                    if (await gizmo.signIn(service)) setAccount(service, true)
+                  } catch {
+                    // The refresh below shows the real state.
                   } finally {
                     await refresh()
                   }
@@ -158,7 +186,7 @@ function Shell({ initialStatus }: { initialStatus: Status }): React.JSX.Element 
         </div>
       </aside>
       <main className="content">
-        <ScreenView screen={screen} />
+        <ScreenView screen={screen} status={status} onAccountChange={setAccount} />
       </main>
     </div>
   )

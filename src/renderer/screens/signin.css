@@ -1,6 +1,10 @@
 /* Welcome (inside the unsigned-in coupon) */
-.welcome h1 {
+.shell-card-body h1 {
   margin: 0 0 16px;
+}
+
+.welcome > .banner {
+  margin-bottom: 16px;
 }
 
 .welcome-copy {

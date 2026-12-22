@@ -2,12 +2,12 @@
 .settings {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   max-width: 760px;
 }
 
 .settings h1 {
-  margin: 0;
+  margin: 0 0 4px;
 }
 
 .settings-group {
@@ -17,19 +17,67 @@
 
 .settings-group h2 {
   margin: 0;
-  padding: 16px 20px 12px;
+  padding: 12px 20px 10px;
   font: 700 20px/1.1 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 
 /* Each entry in a sheet sits below a dashed perforation. */
-.settings-group .settings-row,
-.settings-group > p,
-.settings-group > .checkbox {
-  margin: 0;
-  padding: 14px 20px;
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 24px;
+  align-items: center;
+  padding: 11px 20px;
   border-top: 1px dashed var(--rule-soft);
+}
+
+.settings-title {
+  display: block;
+  font-weight: 500;
+}
+
+.settings-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.settings-row .btn:not(.btn-link) {
+  height: 36px;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--carbon);
+}
+
+.settings-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #2f8f63;
+}
+
+@media (prefers-color-scheme: dark) {
+  .settings-dot {
+    background: var(--signed-in);
+  }
+}
+
+.settings-dot-off {
+  background: var(--void);
 }
 
 /* A banner keeps its own 1.5px tone border; the perforation would replace its top edge. */
@@ -38,10 +86,8 @@
   margin: 14px 20px;
 }
 
-.settings-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.settings-foot {
+  margin: 0;
 }
 
 .settings-select {

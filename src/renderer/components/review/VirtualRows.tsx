@@ -10,12 +10,14 @@ export function VirtualRows<T>({
   items,
   renderRow,
   itemKey,
-  viewportHeight
+  viewportHeight,
+  rowHeight = ROW_HEIGHT
 }: {
   items: T[]
   renderRow: (item: T) => React.ReactNode
   itemKey: (item: T) => string
   viewportHeight?: number
+  rowHeight?: number
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -29,8 +31,8 @@ export function VirtualRows<T>({
   }, [])
 
   const height = viewportHeight ?? (measured > 0 ? measured : FALLBACK_HEIGHT)
-  const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - BUFFER)
-  const last = Math.min(items.length, Math.ceil((scrollTop + height) / ROW_HEIGHT) + BUFFER)
+  const first = Math.max(0, Math.floor(scrollTop / rowHeight) - BUFFER)
+  const last = Math.min(items.length, Math.ceil((scrollTop + height) / rowHeight) + BUFFER)
   const visible = items.slice(first, last)
 
   return (
@@ -41,7 +43,7 @@ export function VirtualRows<T>({
       style={viewportHeight ? { maxHeight: viewportHeight } : undefined}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
     >
-      <div className="vrows-spacer" style={{ height: items.length * ROW_HEIGHT }}>
+      <div className="vrows-spacer" style={{ height: items.length * rowHeight }}>
         {visible.map((item, i) => (
           <div
             key={itemKey(item)}
@@ -49,7 +51,7 @@ export function VirtualRows<T>({
             aria-setsize={items.length}
             aria-posinset={first + i + 1}
             className="review-row"
-            style={{ top: (first + i) * ROW_HEIGHT }}
+            style={{ top: (first + i) * rowHeight, height: rowHeight }}
           >
             {renderRow(item)}
           </div>

@@ -139,6 +139,13 @@
   color: var(--ink);
   clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, 0 100%, 0 var(--notch));
 }
+/* clip-path cuts off an outside ring, so the ring sits inside the item. */
+.nav-item:focus-visible {
+  outline-offset: -4px;
+}
+.nav-item[aria-current='page']:focus-visible {
+  outline-color: var(--focus);
+}
 .sidebar-footer {
   display: flex;
   flex-direction: column;
@@ -186,6 +193,10 @@ button.account-row {
   align-items: center;
   justify-content: center;
   height: 100vh;
+}
+.loading > .banner {
+  max-width: 560px;
+  margin: 24px;
 }
 
 /* Page primitives */
@@ -247,4 +258,8 @@ button.account-row {
   font-weight: 700;
   color: var(--carbon);
   font-variant-numeric: tabular-nums;
+}
+/* The data font is taller than the display font; without this a heading with a number is taller. */
+h1 .num {
+  line-height: 0;
 }

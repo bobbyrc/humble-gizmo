@@ -140,7 +140,7 @@ export default function SignIn(): React.JSX.Element {
             ) : (
               <>
                 <Pill tone="muted">Not signed in</Pill>
-                <Button disabled={pending[service]} onClick={() => void signIn(service)}>
+                <Button busy={pending[service]} onClick={() => void signIn(service)}>
                   Sign in
                 </Button>
               </>

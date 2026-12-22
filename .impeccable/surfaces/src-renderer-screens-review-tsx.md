@@ -7,7 +7,7 @@ related_targets: ["src/renderer/App.tsx"]
 
 # Surface brief: Humble Gizmo app (all renderer screens)
 
-Mode: Operate. Hero surface: Review ("Redeem"). Every other screen (Welcome, Sign in, Run, Humble Choice, History, Settings) inherits this world.
+Mode: Operate. Hero surface: Review ("Redeem"). Every other screen (Welcome, Sign in, Run, History, Settings) inherits this world.
 
 Audience and job: see PRODUCT.md. Gamers who don't code and less tech-confident adults; clear a backlog of Humble Steam keys without wasting keys or gift links.
 
@@ -21,7 +21,7 @@ OWN-WORLD: Stock-white ground, coupon-white sheets ruled in navy hairlines with 
 
 STORY: The person sees the whole backlog as a coupon book, knows what will happen to each key before pressing Redeem, then watches coupons get stamped, and can always find every stamped coupon again in History.
 
-FIRST VIEWPORT: Left navy rail: wordmark, nav (Redeem, Humble Choice, History, Settings), sign-in status at the foot. Main: H1 "Ready to redeem 143 games" left, the count set in carbon numerals; Refresh and navy "Redeem 143" top right. Below: a tab row of coupon heads per group with carbon counts (Will redeem active). Then a white ruled sheet: column heads Game / From / Note; one-line rows of checkbox, game name, Courier "from" (bundle, year), note tag (gift link amber, duplicate muted, "matches X" muted, error code red).
+FIRST VIEWPORT: Left navy rail: wordmark, nav (Redeem, History, Settings), sign-in status at the foot. Main: H1 "Ready to redeem 143 games" left, the count set in carbon numerals; Refresh and navy "Redeem 143" top right. Below: a tab row of coupon heads per group with carbon counts (Will redeem active). Then a white ruled sheet: column heads Game / From / Note; one-line rows of checkbox, game name, Courier "from" (bundle, year), note tag (gift link amber, duplicate muted, "matches X" muted, error code red).
 
 Signature interaction: the stamp. When the run resolves a key, its coupon row receives a slightly rotated carbon stamp in a fixed right-hand cell (REDEEMED carbon purple, ALREADY OWNED navy, VOID red with the reason) that lands with a 160ms press (scale 1.12 to 1, ease-out); reduced motion shows it instantly. History shows the same stamps.
 

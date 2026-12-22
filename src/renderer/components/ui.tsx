@@ -4,18 +4,27 @@ import './ui.css'
 export function Button({
   variant = 'primary',
   disabled,
+  busy,
   onClick,
   children,
   type = 'button'
 }: {
   variant?: 'primary' | 'secondary' | 'danger' | 'link'
   disabled?: boolean
+  // Pending action: looks disabled and ignores clicks, but stays focusable so keyboard focus is not lost.
+  busy?: boolean
   onClick?: () => void
   children: React.ReactNode
   type?: 'button' | 'submit'
 }): React.JSX.Element {
   return (
-    <button type={type} className={`btn btn-${variant}`} disabled={disabled} onClick={onClick}>
+    <button
+      type={type}
+      className={`btn btn-${variant}`}
+      disabled={disabled}
+      aria-disabled={busy ? true : undefined}
+      onClick={busy ? undefined : onClick}
+    >
       {children}
     </button>
   )
@@ -65,7 +74,7 @@ export function Banner({
   children,
   action
 }: {
-  tone: 'warn' | 'danger' | 'ok'
+  tone: 'warn' | 'danger'
   children: React.ReactNode
   action?: { label: string; onClick: () => void }
 }): React.JSX.Element {
@@ -234,14 +243,18 @@ function OpenDialog({
         </h2>
         <div className="dialog-body">{body}</div>
         {requireTyped !== undefined && (
-          <input
-            className="dialog-input"
-            type="text"
-            aria-label={`Type ${requireTyped} to confirm`}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            autoComplete="off"
-          />
+          <label className="dialog-confirm">
+            <span>
+              Type <strong>{requireTyped}</strong> to confirm
+            </span>
+            <input
+              className="dialog-input"
+              type="text"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+            />
+          </label>
         )}
         <div className="dialog-actions">
           <Button variant="secondary" onClick={onCancel}>

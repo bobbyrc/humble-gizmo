@@ -6,7 +6,7 @@
     "colorMeta": {
       "ground": { "role": "neutral", "displayName": "Stock White", "canonical": "#f1f1ee", "dark": "#0b1229" },
       "sheet": { "role": "neutral", "displayName": "Coupon White", "canonical": "#ffffff", "dark": "#141d3a" },
-      "tab": { "role": "neutral", "displayName": "Tab Blue-Grey", "canonical": "#e2e5ec", "dark": "#1c2648" },
+      "tab": { "role": "neutral", "displayName": "Tab Blue-Grey", "canonical": "#e5e8ef", "dark": "#1c2648" },
       "tab-soft": { "role": "neutral", "displayName": "Tab Mist", "canonical": "#f5f6f9", "dark": "#18213f" },
       "ink": { "role": "neutral", "displayName": "Ink Navy", "canonical": "#101a3a", "dark": "#eef0f7" },
       "ink-2": { "role": "neutral", "displayName": "Ink Slate", "canonical": "#4a5372", "dark": "#a9b1cc" },
@@ -38,7 +38,7 @@
       "title": { "displayName": "Title", "purpose": "Settings group heads and sign-in card names.", "textTransform": "uppercase" },
       "button": { "displayName": "Button", "purpose": "All buttons except text links.", "textTransform": "uppercase" },
       "nav": { "displayName": "Nav", "purpose": "Rail navigation items.", "textTransform": "uppercase" },
-      "tab": { "displayName": "Coupon Head", "purpose": "Tab labels on the Review and Choice coupon heads.", "textTransform": "uppercase" },
+      "tab": { "displayName": "Coupon Head", "purpose": "Tab labels on the Review coupon heads.", "textTransform": "uppercase" },
       "label": { "displayName": "Column Label", "purpose": "Column heads and the rail's small wordmark line.", "textTransform": "uppercase" },
       "pill": { "displayName": "Pill", "purpose": "Row notes.", "textTransform": "uppercase" },
       "stamp": { "displayName": "Stamp", "purpose": "Outcome stamps.", "textTransform": "uppercase" },
@@ -156,8 +156,8 @@
       "kind": "custom",
       "refersTo": "tab-selected",
       "description": "Group tabs for the Review screen. Selected head is coupon white and joins the sheet; counts sit after the label in carbon numerals.",
-      "html": "<div role=\"tablist\" class=\"ds-tabs\"><button role=\"tab\" aria-selected=\"true\" class=\"ds-tab ds-tab-on\">Will redeem <span class=\"ds-count\">143</span></button><button role=\"tab\" aria-selected=\"false\" class=\"ds-tab\">Failed before <span class=\"ds-count ds-count-danger\">6</span></button></div>",
-      "css": ".ds-tabs{display:flex;flex-wrap:wrap;gap:4px} .ds-tab{display:inline-flex;align-items:baseline;white-space:nowrap;padding:10px 16px 9px;border:0;background:#e2e5ec;color:#4a5372;font:600 15px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)} .ds-tab:hover{color:#101a3a} .ds-tab-on{background:#fff;color:#101a3a} .ds-count{margin-left:8px;font:700 14px/1 'Courier Prime','Courier New',monospace;color:#4b2e83} .ds-count-danger{color:#c42b1c}"
+      "html": "<div role=\"tablist\" class=\"ds-tabs\"><button role=\"tab\" aria-selected=\"true\" class=\"ds-tab ds-tab-on\">Will redeem <span class=\"ds-count\">143</span></button><button role=\"tab\" aria-selected=\"false\" class=\"ds-tab\">Failed <span class=\"ds-count ds-count-danger\">6</span></button></div>",
+      "css": ".ds-tabs{display:flex;flex-wrap:wrap;gap:4px} .ds-tab{display:inline-flex;align-items:baseline;white-space:nowrap;padding:10px 16px 9px;border:0;background:#e5e8ef;color:#4a5372;font:600 15px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)} .ds-tab:hover{color:#101a3a} .ds-tab-on{background:#fff;color:#101a3a} .ds-count{margin-left:8px;font:700 14px/1 'Courier Prime','Courier New',monospace;color:#4b2e83} .ds-count-danger{color:#c42b1c}"
     },
     {
       "name": "Coupon Row",
@@ -219,7 +219,7 @@
       { "name": "The Sheet Fills The Window Rule", "body": "The Review sheet takes the remaining window height and the list scrolls within it. Headers and tabs never scroll away, so the stamp and the Redeem count stay in view on a long backlog.", "section": "layout" },
       { "name": "The Flat Sheet Rule", "body": "Sheets, rows, tabs and inputs never cast a shadow. A shadow appears only on a floating layer that sits over the screen.", "section": "elevation" },
       { "name": "The Tear Line Rule", "body": "Rows are separated by dashed perforations, never solid lines. A vertical tear line appears only on the Review stub, at 64px.", "section": "shapes" },
-      { "name": "The Notch Rule", "body": "Only coupon heads (Review tabs and Choice month names) and the active nav item take a cut corner. Sheets, cards, dialogs and buttons stay square so the notch keeps its meaning.", "section": "shapes" },
+      { "name": "The Notch Rule", "body": "Only coupon heads (the Review tabs) and the active nav item take a cut corner. Sheets, cards, dialogs and buttons stay square so the notch keeps its meaning.", "section": "shapes" },
       { "name": "The Stamp Is A Result Rule", "body": "A stamp records a key's outcome or a completed state (added, already owned, error, signed in). A pill marks a note on a key that has not been acted on yet.", "section": "components" },
       { "name": "The Ink-Wear Stamp Rule", "body": "Every stamp carries the procedural ink-wear mask (src/renderer/assets/stamp-ink.png, generated by scripts/gen-stamp-ink.mjs, applied with mask-image). The mask is the stamp's only texture; the renderer build sets assetsInlineLimit to 0 because the CSP blocks data: images.", "section": "components" },
       { "name": "The One Landing Rule", "body": "Stamps are the only entrance motion in the system. On the Run list a stamp lands once in 160ms: from rotate(-4deg) scale(1.14) and opacity 0 to rotate(-4deg) scale(1), on a cubic-bezier(0.2, 0.8, 0.2, 1) ease. It never runs in History. Reduced motion removes it and every other transition.", "section": "components" },

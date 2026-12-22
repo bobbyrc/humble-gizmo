@@ -13,12 +13,10 @@ function fire(call: () => Promise<unknown>): void {
 export default function ErrorBanner({
   error,
   onRetry,
-  retryLabel = 'Retry',
   onSignIn
 }: {
   error: unknown
   onRetry: () => void
-  retryLabel?: string
   onSignIn?: (service: 'humble' | 'steam') => void
 }): React.JSX.Element {
   const name = errorName(error)
@@ -51,7 +49,7 @@ export default function ErrorBanner({
     )
   }
   return (
-    <Banner tone="danger" action={{ label: retryLabel, onClick: onRetry }}>
+    <Banner tone="danger" action={{ label: 'Retry', onClick: onRetry }}>
       Something went wrong. Try again.
     </Banner>
   )

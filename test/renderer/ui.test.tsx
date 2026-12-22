@@ -23,6 +23,15 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1)
   })
 
+  it('labels the typed confirmation with visible text', () => {
+    render(
+      <ConfirmDialog {...base} requireTyped="REVEAL" onConfirm={() => {}} onCancel={() => {}} />
+    )
+    expect(screen.getByLabelText('Type REVEAL to confirm')).toBe(screen.getByRole('textbox'))
+    const label = document.querySelector('label')
+    expect(label?.textContent).toBe('Type REVEAL to confirm')
+  })
+
   it('is a modal dialog, focuses inside on open, and Esc cancels', () => {
     const onCancel = vi.fn()
     render(<ConfirmDialog {...base} onConfirm={() => {}} onCancel={onCancel} />)

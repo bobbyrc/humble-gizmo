@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { DEFAULT_SETTINGS } from '../../src/shared/types'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { DEFAULT_SETTINGS, type RunEvent } from '../../src/shared/types'
 import { PRIVACY_TITLE } from '../../src/shared/copy'
 import { mockGizmo } from './mockGizmo'
 import App from '../../src/renderer/App'
 import { gizmo } from '../../src/renderer/gizmo'
+import { beginRunSession, resetRunSession } from '../../src/renderer/runState'
 
 afterEach(cleanup)
 
@@ -25,13 +26,13 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in to get started' })).toBeTruthy()
   })
 
-  it('shows Redeem with a four-item sidebar when signed in', async () => {
+  it('shows Redeem with a three-item sidebar when signed in', async () => {
     mockGizmo()
     await renderApp()
     expect(await screen.findByRole('heading', { name: 'Redeem' })).toBeTruthy()
     const nav = screen.getByRole('navigation')
-    expect(nav.querySelectorAll('button').length).toBe(4)
-    expect(screen.getByRole('button', { name: 'Humble Choice' })).toBeTruthy()
+    const labels = Array.from(nav.querySelectorAll('button')).map((b) => b.textContent)
+    expect(labels).toEqual(['Redeem', 'History', 'Settings'])
   })
 
   it('navigates to History', async () => {
@@ -65,6 +66,67 @@ describe('App', () => {
           !!el?.classList.contains('account-row') && /Humble.*Signed in/.test(el.textContent ?? '')
       )
     ).toBeTruthy()
+  })
+
+  it('keeps a sign-out from Settings when an earlier status poll resolves afterwards', async () => {
+    let deferNext = false
+    let resolvePoll: (s: { humble: boolean; steam: boolean }) => void = () => undefined
+    const api = mockGizmo({
+      status: vi.fn(() => {
+        if (!deferNext) return Promise.resolve({ humble: true, steam: true })
+        deferNext = false
+        return new Promise<{ humble: boolean; steam: boolean }>((r) => (resolvePoll = r))
+      })
+    })
+    await renderApp()
+    await screen.findByRole('heading', { name: 'Redeem' })
+    deferNext = true
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    const steam = within(screen.getByRole('group', { name: 'Steam' }))
+    fireEvent.click(steam.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(api.signOut).toHaveBeenCalledWith('steam'))
+    expect(await steam.findByText('Signed out')).toBeTruthy()
+    await act(async () => resolvePoll({ humble: true, steam: true }))
+    expect(screen.getByRole('button', { name: /Steam.*Signed out/ })).toBeTruthy()
+  })
+
+  it('keeps the signed-out row when a sidebar sign-in is rejected', async () => {
+    let humble = true
+    const api = mockGizmo({
+      status: vi.fn(async () => ({ humble, steam: true })),
+      signIn: vi.fn(async () => Promise.reject(new Error('boom')))
+    })
+    await renderApp()
+    await screen.findByRole('heading', { name: 'Redeem' })
+    humble = false
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Humble.*Signed out/ }))
+    await waitFor(() => expect(api.signIn).toHaveBeenCalledWith('humble'))
+    await act(async () => undefined)
+    expect(screen.getByRole('button', { name: /Humble.*Signed out/ })).toBeTruthy()
+  })
+
+  it('shows a steam account as signed out when a run stops for it', async () => {
+    let emit: (e: RunEvent) => void = () => undefined
+    mockGizmo({
+      onRunEvent: vi.fn((cb: (e: RunEvent) => void) => {
+        emit = cb
+        return () => undefined
+      })
+    })
+    await renderApp()
+    await screen.findByRole('heading', { name: 'Redeem' })
+    beginRunSession(1)
+    act(() => emit({ type: 'stopped', reason: 'steam-signed-out' }))
+    expect(await screen.findByRole('button', { name: /Steam.*Signed out/ })).toBeTruthy()
+    expect(
+      screen.getByText(
+        (_, el) =>
+          !!el?.classList.contains('account-row') && /Humble.*Signed in/.test(el.textContent ?? '')
+      )
+    ).toBeTruthy()
+    resetRunSession()
   })
 
   it('shows a retryable error when startup loading fails', async () => {
