@@ -24,7 +24,9 @@ export function ReviewRow({
         {reasons.includes('unrevealed') && <Pill tone="warn">{UNREVEALED_LABEL}</Pill>}
         {reasons.includes('duplicate') && <Pill tone="muted">duplicate</Pill>}
         {item.group === 'maybe_owned' && item.matchedName && (
-          <Pill tone="muted">matches {item.matchedName}</Pill>
+          <span className="review-match" title={item.matchedName}>
+            {item.matchedName}
+          </span>
         )}
         {item.group === 'failed_before' && reasons.includes('terminal_error') && (
           <Pill tone="danger">won&apos;t work</Pill>

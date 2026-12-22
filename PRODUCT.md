@@ -44,8 +44,8 @@ anything happens, and talks to nobody but Humble and Steam. Free, open source, l
 ## Operating Context
 
 - Main flow: Welcome (privacy promise) → sign in to Humble and Steam in their real login pages →
-  Review the list (grouped: Will redeem / Might already own / You already own / Failed before /
-  Already done) → untick anything → Redeem → a live run screen with per-game outcomes.
+  Review the list (grouped: Will redeem / Maybe owned / Owned / Failed /
+  Done) → untick anything → Redeem → a live run screen with per-game outcomes.
 - A run can take hours: Steam allows about 50 activations an hour, so the app waits and resumes on
   its own ("Continuing at 3:42 PM. You can leave this running."). The user often leaves it open.
 - Other screens: Humble Choice (claim unclaimed monthly picks), History (past outcomes and CSV

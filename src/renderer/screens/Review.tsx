@@ -21,15 +21,14 @@ const GROUP_ORDER: ReviewGroup[] = [
 ]
 
 const HINTS: Partial<Record<ReviewGroup, string>> = {
-  maybe_owned: 'check these',
-  owned: 'skipped',
-  failed_before: 'tick to retry'
+  maybe_owned:
+    'You may already have these on Steam under a slightly different name. Tick only the ones you still want to redeem.',
+  owned: 'You already have these on Steam, so they are skipped unless you tick them.',
+  failed_before: "These didn't work last time. Tick one to try it again."
 }
 
-// Column widths in px. Defaults live in review.css; these mirror them, and the media query
-// below mirrors review.css's narrow-window block.
-const DEFAULT_COLS = { from: 260, note: 240 }
-const NARROW_COLS = { from: 160, note: 150 }
+// Column widths in px. Defaults live in review.css; these mirror them.
+const DEFAULT_COLS = { from: 290, note: 240 }
 const NARROW_QUERY = '(max-width: 1100px)'
 const FROM_RANGE = { min: 120, max: 480 }
 const NOTE_RANGE = { min: 140, max: 360 }
@@ -98,8 +97,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
   const [cols, setCols] = useState<Cols | null>(readStoredCols)
   const [narrow, setNarrow] = useState(isNarrow)
   const sheetRef = useRef<HTMLDivElement>(null)
-  const defaults = narrow ? NARROW_COLS : DEFAULT_COLS
-  const shown = cols ?? defaults
+  const shown = cols ?? DEFAULT_COLS
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
@@ -118,7 +116,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
     // column on its right.
     const sheetWidth = sheetRef.current?.clientWidth ?? 0
     setCols((prev) => {
-      const base = prev ?? defaults
+      const base = prev ?? DEFAULT_COLS
       if (kind === 'from') {
         // Game is what is left after the stub, padding, Note and From; keep it at GAME_MIN.
         // Without a layout (sheetWidth 0) only the From range applies.
@@ -227,7 +225,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
     }
     setRunError(null)
     setStarting(true)
-    beginRunSession()
+    beginRunSession(tickedIds.length)
     gizmo.startRun(tickedIds).then(
       () => go('run'),
       (error: unknown) => {
@@ -239,7 +237,10 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
 
   if (load.status === 'loading') {
     return (
-      <div className="screen-pad">
+      <div className="screen-pad review-screen">
+        <div className="screen-header">
+          <h1>Redeem</h1>
+        </div>
         <div className="sheet review-sheet-loading">
           <Spinner label={loadingLabel(progress)} />
         </div>
@@ -248,7 +249,10 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
   }
   if (load.status === 'error') {
     return (
-      <div className="screen-pad">
+      <div className="screen-pad review-screen">
+        <div className="screen-header">
+          <h1>Redeem</h1>
+        </div>
         <ErrorBanner error={load.error} onRetry={retry} />
       </div>
     )
@@ -262,7 +266,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
             'Redeem'
           ) : (
             <>
-              Ready to redeem <span className="num">{n}</span> games
+              Ready to redeem <span className="num">{n}</span>
             </>
           )}
         </h1>
@@ -278,7 +282,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
         </div>
       </div>
       {failedOrders > 0 && (
-        <Banner tone="warn">{`Couldn't load ${failedOrders} orders — try again later`}</Banner>
+        <Banner tone="warn">{`Couldn't load ${failedOrders} ${failedOrders === 1 ? 'order' : 'orders'} — try again later`}</Banner>
       )}
       {runError !== null && <ErrorBanner error={runError} onRetry={redeem} />}
       {items.length === 0 && (
@@ -336,7 +340,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
                   />
                 </span>
                 <span>
-                  Note
+                  {group === 'maybe_owned' ? 'Looks like' : 'Note'}
                   <ColumnResizer
                     label="Resize Note column"
                     value={shown.note}
@@ -351,6 +355,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
                 items={groupItems}
                 itemKey={(i) => i.key.id}
                 viewportHeight={viewportHeight}
+                rowHeight={narrow ? 56 : 44}
                 renderRow={(i) => (
                   <ReviewRow
                     item={i}

@@ -33,6 +33,7 @@ export function nameFor(id: string): string {
 // --- Run session: buffers run events so Run can mount late or re-mount mid-run. ---
 let events: RunEvent[] = []
 let active = false
+let total = 0
 let stopGizmo: (() => void) | null = null
 const listeners = new Set<(e: RunEvent) => void>()
 
@@ -47,9 +48,10 @@ function handle(e: RunEvent): void {
 }
 
 /** Call BEFORE gizmo.startRun so no event is missed. Resets the buffer. */
-export function beginRunSession(): void {
+export function beginRunSession(count: number): void {
   events = []
   active = true
+  total = count
   if (!stopGizmo) stopGizmo = gizmo.onRunEvent(handle)
 }
 
@@ -68,12 +70,17 @@ export function isRunActive(): boolean {
   return active
 }
 
+export function getRunTotal(): number {
+  return total
+}
+
 /** Drops the session and its gizmo listener (used by tests). */
 export function resetRunSession(): void {
   stopGizmo?.()
   stopGizmo = null
   events = []
   active = false
+  total = 0
   freshLibrary = null
   listeners.clear()
 }

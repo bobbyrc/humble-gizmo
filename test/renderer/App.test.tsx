@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DEFAULT_SETTINGS } from '../../src/shared/types'
 import { PRIVACY_TITLE } from '../../src/shared/copy'
 import { mockGizmo } from './mockGizmo'
@@ -65,6 +65,45 @@ describe('App', () => {
           !!el?.classList.contains('account-row') && /Humble.*Signed in/.test(el.textContent ?? '')
       )
     ).toBeTruthy()
+  })
+
+  it('keeps a sign-out from Settings when an earlier status poll resolves afterwards', async () => {
+    let deferNext = false
+    let resolvePoll: (s: { humble: boolean; steam: boolean }) => void = () => undefined
+    const api = mockGizmo({
+      status: vi.fn(() => {
+        if (!deferNext) return Promise.resolve({ humble: true, steam: true })
+        deferNext = false
+        return new Promise<{ humble: boolean; steam: boolean }>((r) => (resolvePoll = r))
+      })
+    })
+    await renderApp()
+    await screen.findByRole('heading', { name: 'Redeem' })
+    deferNext = true
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    const steam = within(screen.getByRole('group', { name: 'Steam' }))
+    fireEvent.click(steam.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(api.signOut).toHaveBeenCalledWith('steam'))
+    expect(await steam.findByText('Signed out')).toBeTruthy()
+    await act(async () => resolvePoll({ humble: true, steam: true }))
+    expect(screen.getByRole('button', { name: /Steam.*Signed out/ })).toBeTruthy()
+  })
+
+  it('keeps the signed-out row when a sidebar sign-in is rejected', async () => {
+    let humble = true
+    const api = mockGizmo({
+      status: vi.fn(async () => ({ humble, steam: true })),
+      signIn: vi.fn(async () => Promise.reject(new Error('boom')))
+    })
+    await renderApp()
+    await screen.findByRole('heading', { name: 'Redeem' })
+    humble = false
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Humble.*Signed out/ }))
+    await waitFor(() => expect(api.signIn).toHaveBeenCalledWith('humble'))
+    await act(async () => undefined)
+    expect(screen.getByRole('button', { name: /Humble.*Signed out/ })).toBeTruthy()
   })
 
   it('shows a retryable error when startup loading fails', async () => {

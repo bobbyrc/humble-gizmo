@@ -13,7 +13,10 @@ function Where(): React.JSX.Element {
   return <div data-testid="where">{useNav().screen}</div>
 }
 
-function setup(mountNow = true): {
+function setup(
+  mountNow = true,
+  count = 3
+): {
   emit: (e: RunEvent) => void
   api: ReturnType<typeof mockGizmo>
   unsub: ReturnType<typeof vi.fn>
@@ -29,7 +32,7 @@ function setup(mountNow = true): {
     })
   })
   resetRunSession()
-  beginRunSession()
+  beginRunSession(count)
   const mount = (): void => {
     render(
       <NavProvider initial="run">
@@ -56,14 +59,16 @@ describe('Run', () => {
     expect(rows[2].textContent).toContain('added')
     expect(document.querySelector('.tally-added')?.textContent).toBe('1 added')
     expect(document.querySelector('.tally-owned')?.textContent).toBe('1 already owned')
-    expect(document.querySelector('.tally-errors')?.textContent).toBe('1 error')
+    expect(document.querySelector('.tally-errors')?.textContent).toBe('1 failed')
   })
 
-  it('uses "error" in the tally and banner when a finished run has one error', () => {
+  it('says "1 failed" with a pointer to Failed when a finished run has one error', () => {
     const { emit } = setup()
     emit({ type: 'finished', summary: { redeemed: 0, owned: 0, errors: 1, remaining: 0 } })
-    expect(document.querySelector('.tally-errors')?.textContent).toBe('1 error')
-    expect(screen.getByText('Done — 0 added, 0 already owned, 1 error')).toBeTruthy()
+    expect(document.querySelector('.tally-errors')?.textContent).toBe('1 failed')
+    expect(
+      screen.getByText("1 failed; it's in your list under Failed.", { selector: '.run-msg' })
+    ).toBeTruthy()
   })
 
   it('renders outcomes as stamps by tone', () => {
@@ -84,7 +89,7 @@ describe('Run', () => {
       resumeAt: new Date(2026, 0, 1, 15, 42).toISOString(),
       attempt: 1
     })
-    expect(screen.getByText(/Continuing at .*3:42/)).toBeTruthy()
+    expect(screen.getByText(/Continuing at .*3:42/, { selector: '.run-msg' })).toBeTruthy()
   })
 
   it('shows the attempt number from the second rate-limit on', () => {
@@ -99,7 +104,11 @@ describe('Run', () => {
   it('prompts to sign in again to Steam', () => {
     const { emit, api } = setup()
     emit({ type: 'stopped', reason: 'steam-signed-out' })
-    expect(screen.getByText('Sign in to Steam again')).toBeTruthy()
+    expect(
+      screen.getByText('Sign in to Steam again to carry on. Your progress is saved.', {
+        selector: '.run-msg'
+      })
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(api.signIn).toHaveBeenCalledWith('steam')
   })
@@ -107,13 +116,19 @@ describe('Run', () => {
   it('prompts to sign in again to Humble', () => {
     const { emit } = setup()
     emit({ type: 'stopped', reason: 'humble-signed-out' })
-    expect(screen.getByText('Sign in to Humble again')).toBeTruthy()
+    expect(
+      screen.getByText('Sign in to Humble again to carry on. Your progress is saved.', {
+        selector: '.run-msg'
+      })
+    ).toBeTruthy()
   })
 
   it('shows an error banner that goes back to review', () => {
     const { emit } = setup()
     emit({ type: 'stopped', reason: 'error' })
-    expect(screen.getByText('Something went wrong. Your progress is saved.')).toBeTruthy()
+    expect(
+      screen.getByText('Something went wrong. Your progress is saved.', { selector: '.run-msg' })
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back to review' }))
     expect(screen.getByTestId('where').textContent).toBe('review')
   })
@@ -121,7 +136,14 @@ describe('Run', () => {
   it('shows Done when finished', () => {
     const { emit } = setup()
     emit({ type: 'finished', summary: { redeemed: 3, owned: 2, errors: 1, remaining: 0 } })
-    expect(screen.getByText('Done — 3 added, 2 already owned, 1 error')).toBeTruthy()
+    expect(
+      screen.getByText(
+        "3 games added to Steam. You already owned 2. 1 failed; it's in your list under Failed.",
+        {
+          selector: '.run-msg'
+        }
+      )
+    ).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Done' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back to review' }))
     expect(screen.getByTestId('where').textContent).toBe('review')
@@ -138,7 +160,7 @@ describe('Run', () => {
     emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
     emit({ type: 'finished', summary: { redeemed: 1, owned: 0, errors: 0, remaining: 0 } })
     mount()
-    expect(screen.getByText('Done — 1 added, 0 already owned, 0 errors')).toBeTruthy()
+    expect(screen.getByText('1 game added to Steam.', { selector: '.run-msg' })).toBeTruthy()
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
@@ -159,11 +181,11 @@ describe('Run', () => {
 
   it('subscribes to gizmo once per run and drops it after a terminal event', () => {
     const { api, emit, unsub } = setup(false)
-    beginRunSession()
+    beginRunSession(3)
     expect(api.onRunEvent).toHaveBeenCalledTimes(1)
     emit({ type: 'stopped', reason: 'user' })
     expect(unsub).toHaveBeenCalledTimes(1)
-    beginRunSession()
+    beginRunSession(3)
     expect(api.onRunEvent).toHaveBeenCalledTimes(2)
   })
 
@@ -183,6 +205,123 @@ describe('Run', () => {
         <EmitDuringRender />
       </NavProvider>
     )
-    expect(screen.getByText('Done — 2 added, 0 already owned, 0 errors')).toBeTruthy()
+    expect(screen.getByText('2 games added to Steam.', { selector: '.run-msg' })).toBeTruthy()
+  })
+  it('shows the position in the heading and the progress bar', () => {
+    const { emit } = setup()
+    emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
+    expect(screen.getByRole('heading', { name: 'Redeeming 2 of 3' })).toBeTruthy()
+    const bar = screen.getByRole('progressbar')
+    expect(bar.getAttribute('aria-valuenow')).toBe('1')
+    expect(bar.getAttribute('aria-valuemax')).toBe('3')
+  })
+
+  it('shows the current game while it is redeeming or revealing, then clears it', () => {
+    setLastReview([{ key: { id: 'a', name: 'Alpha' } } as ReviewItem])
+    const { emit } = setup()
+    emit({ type: 'key-start', id: 'a' })
+    expect(document.querySelector('.run-now')?.textContent).toContain('Alpha')
+    expect(document.querySelector('.run-now')?.textContent).toContain('Redeeming…')
+    emit({ type: 'revealing', id: 'a' })
+    expect(document.querySelector('.run-now')?.textContent).toContain('Revealing…')
+    emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
+    expect(document.querySelector('.run-now')).toBeNull()
+  })
+
+  it('handles a run of one game', () => {
+    setLastReview([{ key: { id: 'a', name: 'Alpha' } } as ReviewItem])
+    const { emit } = setup(true, 1)
+    expect(screen.getByRole('heading', { name: 'Redeeming 1 of 1' })).toBeTruthy()
+    emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
+    emit({ type: 'finished', summary: { redeemed: 1, owned: 0, errors: 0, remaining: 0 } })
+    expect(screen.getByRole('heading', { name: 'Done' })).toBeTruthy()
+    expect(screen.getByText('1 game added to Steam.', { selector: '.run-msg' })).toBeTruthy()
+  })
+
+  it('rebuilds the heading, count and current game after a remount mid-run', () => {
+    setLastReview([
+      { key: { id: 'a', name: 'Alpha' } } as ReviewItem,
+      { key: { id: 'b', name: 'Beta' } } as ReviewItem
+    ])
+    const { emit } = setup()
+    emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
+    emit({ type: 'key-start', id: 'b' })
+    cleanup()
+    render(
+      <NavProvider initial="run">
+        <Run />
+      </NavProvider>
+    )
+    expect(screen.getByRole('heading', { name: 'Redeeming 2 of 3' })).toBeTruthy()
+    expect(document.querySelector('.run-now')?.textContent).toContain('Beta')
+  })
+
+  it('shows the user stop with progress and goes back to review', () => {
+    const { emit } = setup()
+    emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
+    emit({ type: 'stopped', reason: 'user' })
+    expect(screen.getByRole('heading', { name: 'Stopped' })).toBeTruthy()
+    expect(
+      screen.getByText('1 of 3 done. Your progress is saved.', { selector: '.run-msg' })
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to review' }))
+    expect(screen.getByTestId('where').textContent).toBe('review')
+  })
+
+  it('shows the pause time and no current game while rate-limited', () => {
+    setLastReview([{ key: { id: 'a', name: 'Alpha' } } as ReviewItem])
+    const { emit } = setup()
+    emit({ type: 'key-start', id: 'a' })
+    emit({
+      type: 'rate-limited',
+      id: 'a',
+      resumeAt: new Date(2026, 0, 1, 15, 42).toISOString(),
+      attempt: 1
+    })
+    expect(screen.getByRole('heading', { name: /Paused until/ })).toBeTruthy()
+    expect(document.querySelector('.run-now')).toBeNull()
+  })
+
+  it('does not announce each key: the status text stays put and the list is not live', () => {
+    const { emit } = setup()
+    const announce = (): string | null =>
+      document.querySelector('.run-announce')?.textContent ?? null
+    const first = announce()
+    emit({ type: 'key-done', id: 'a', outcome: 'redeemed', code: 0 })
+    emit({ type: 'key-done', id: 'b', outcome: 'owned', code: 9 })
+    expect(announce()).toBe(first)
+    expect(first).toBe('Redeeming 3 games')
+    expect(document.querySelector('.run-list')?.closest('[aria-live]')).toBeNull()
+    expect(document.querySelector('.run-list')?.hasAttribute('aria-live')).toBe(false)
+  })
+
+  it('lists owned games in the done message', () => {
+    const { emit } = setup()
+    emit({ type: 'finished', summary: { redeemed: 0, owned: 2, errors: 0, remaining: 0 } })
+    expect(screen.getByText('You already owned 2.', { selector: '.run-msg' })).toBeTruthy()
+  })
+
+  it('says nothing was redeemed when a finished run has no outcomes', () => {
+    const { emit } = setup()
+    emit({ type: 'finished', summary: { redeemed: 0, owned: 0, errors: 0, remaining: 0 } })
+    expect(screen.getByText('Nothing was redeemed.', { selector: '.run-msg' })).toBeTruthy()
+  })
+
+  it('goes to review after a successful sign-in and stays when it is cancelled', async () => {
+    const { emit, api } = setup()
+    emit({ type: 'stopped', reason: 'steam-signed-out' })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await act(async () => undefined)
+    expect(api.signIn).toHaveBeenCalledWith('steam')
+    expect(screen.getByTestId('where').textContent).toBe('review')
+  })
+
+  it('keeps the screen when sign-in is cancelled', async () => {
+    const { emit, api } = setup()
+    api.signIn.mockResolvedValueOnce(false)
+    emit({ type: 'stopped', reason: 'steam-signed-out' })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await act(async () => undefined)
+    expect(screen.getByTestId('where').textContent).toBe('run')
   })
 })

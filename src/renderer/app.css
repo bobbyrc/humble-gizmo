@@ -259,3 +259,7 @@ button.account-row {
   color: var(--carbon);
   font-variant-numeric: tabular-nums;
 }
+/* The data font is taller than the display font; without this a heading with a number is taller. */
+h1 .num {
+  line-height: 0;
+}

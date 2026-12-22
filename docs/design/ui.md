@@ -245,16 +245,22 @@ Shared by Review, Run, Choice, History and Settings:
 
 ### Redeem / Review (hero)
 
-- Header: H1 `Ready to redeem <span class="num">N</span> games` (or "Redeem" when nothing is
-  listed). Actions right: Refresh (secondary), "Redeem N" (primary, disabled at 0).
+- Header: H1 `Ready to redeem <span class="num">N</span>` on one line (or "Redeem" when nothing is
+  listed, while loading, and above a load error). Actions right: Refresh (secondary), "Redeem N" (primary, disabled at 0).
 - Warn/danger banners under the header, 16px apart.
 - **Group tabs** (`Tabs`, label "Key groups"): one tab per non-empty group in `GROUP_ORDER`, label
   `GROUP_LABELS[group]`, count = items in group. `maybe_owned` tone `warn`, `failed_before` tone
   `danger`. Default selection: `will_redeem` if present, else the first tab. Switching tabs
   keeps every tick.
-- Panel: when the group has a hint (`maybe_owned` "check these", `owned` "skipped",
-  `failed_before` "tick to retry"), a hint strip (14px `--ink-2`, padding 12px 20px, dashed
-  bottom rule) holding only the hint text. No hint, no strip.
+- Tab labels are short (Will redeem, Maybe owned, Owned, Failed, Done) so all five fit on one row at
+  900px. The hint strip carries the full explanation.
+- Panel: when the group has a hint, a strip (14px `--ink`, dashed bottom rule, text starting clear of
+  the tear line) holds it as a plain sentence: `maybe_owned` "You may already have these on Steam
+  under a slightly different name. Tick only the ones you still want to redeem."; `owned` "You already
+  have these on Steam, so they are skipped unless you tick them."; `failed_before` "These didn't work
+  last time. Tick one to try it again." No hint, no strip.
+- The last column is headed "Looks like" in Maybe owned and shows the whole matched game name (up to
+  two lines), because that name is what the person decides on. Elsewhere it is "Note".
 - Column heads (`.sheet-cols`): header checkbox, Game, From (16px left padding, clear of its
   divider), Note. The header checkbox sits in the stub above the row checkboxes and acts on the
   selected group's tickable items: checked when all are ticked, indeterminate when some are,
@@ -266,10 +272,11 @@ Shared by Review, Run, Choice, History and Settings:
   overflow with a `title`; Note: the existing tags, left-aligned, gap 6px. Make the `Checkbox`
   wrapper `display: contents` inside rows so the input and label fall into the first two columns.
 - **The stub:** the sheet's first 64px (row padding + tick column) is the coupon's tear-off stub, tinted `color-mix(in srgb, var(--carbon-copy) 60%, var(--sheet))`, separated from the rest by a full-height 1px dashed `--ink-2` tear line, with a 14px semicircle notch (filled `--ground`) cut where the tear line meets the sheet's top and bottom edges.
-- Below 1100px the grid becomes `44px minmax(0,1fr) minmax(0,1fr) 170px`.
-- **Resizable columns:** From and Note have user-set pixel widths (`--col-from`, `--col-note` on `.review-sheet`; defaults 260/240, 200/180 below 1100px). Dividers sit on the left edge of the From and Note head cells (`role="separator"`, ArrowLeft/Right 16px, double-click or Home resets); clamps From 120–480, Note 140–360, Game ≥ 200. Widths persist in localStorage `gizmo.review.columns`.
+- **At 1100px and below** (the app opens at 900px) rows are 56px: the bundle sits under the game name,
+  the note column is a fixed 230px, and there is no From column or divider, so nothing is cut off.
+- **Resizable columns:** From and Note have user-set pixel widths (`--col-from`, `--col-note` on `.review-sheet`; defaults 290/240; above 1100px only). Dividers sit on the left edge of the From and Note head cells (`role="separator"`, ArrowLeft/Right 16px, double-click or Home resets); clamps From 120–480, Note 140–360, Game ≥ 200. Widths persist in localStorage `gizmo.review.columns`.
 - The Note column is right-aligned (head and tags).
-- Virtualisation unchanged (`ROW_HEIGHT` 44).
+- Virtualisation: fixed row height, 44px, or 56px at 1100px and below.
 - Empty (no items at all): a `.sheet` with centred content, padding 48px: a `Stamp
 tone="redeemed"` reading "All caught up", then the existing sentence "Nothing new to redeem.
   You're all caught up." in `--ink-2`.
@@ -277,19 +284,23 @@ tone="redeemed"` reading "All caught up", then the existing sentence "Nothing ne
 
 ### Run
 
-- Header: H1 "Redeeming…" / "Done" / "Stopped". Beside it three tallies, then Stop (secondary)
-  at the far right while active. A tally is `<span className="tally tally-{kind}"><span
-className="num">N</span> label</span>`: 1.5px solid `--rule-soft` border, bg `--sheet`, padding
-  6px 12px, number `--font-data` 700 22px, label `--font-display` 600 13px uppercase 0.08em
-  `--ink-2`. Number colours: added `--carbon`, already owned `--ink`, errors `--void`. Text
-  content stays "N added", "N already owned", "N errors".
-- Banners as today (copy unchanged).
-- Live list (`.run-list`, `aria-live="polite"`) is a `.sheet` of `.sheet-row`s, newest first,
-  grid `minmax(0,1fr) 240px`: name; right-aligned outcome. Outcomes render as `Stamp`: added →
-  `redeemed` "Added", already owned → `owned` "Already owned", error → `void` with the code
-  label. In-progress text ("Revealing…"/"Redeeming…" or whatever the screen shows today) in `.data`.
-  The stamp's landing animation is the signature moment.
-- Styles live in a new `components/run/run.css`; Run stops importing review.css.
+- Header: H1 "Redeeming 9 of 140", "Paused until 2:19 PM" during Steam's hourly limit, "Done" or
+  "Stopped". One button at the right: Stop (secondary) while active, then "Back to review" (primary),
+  or "Sign in" (primary) when a sign-out stopped the run. The H1 takes focus when the screen opens.
+- **Strip** (`.run-strip`): a sheet with a message and a 10px square progress bar on the left, and the
+  three tallies (added, already owned, failed) on a stub behind a dashed tear line. It turns
+  `--gift-bg` while paused and `--void-bg` when an error or a sign-out stopped the run.
+- Messages say what is left and what to do: "8 done, 132 to go. You can leave this running."; the
+  spec-fixed rate-limit sentence; "8 of 140 done. Your progress is saved."; and at the end "7 games
+  added to Steam. You already owned 2. 1 failed; it's in your list under Failed." Zero counts are
+  left out.
+- Everything comes from `RunEvent`s and the number of keys the run was started with (`runState.ts`), so
+  leaving and reopening the screen rebuilds it.
+- List: a sheet that fills the window and scrolls inside. The game being redeemed is the first row
+  with a spinner and "Revealing…" / "Redeeming…"; finished rows follow, newest first, each with its
+  `Stamp`. The stamp's landing animation is the signature moment.
+- Announcements: one hidden `role="status"` line speaks only when the run starts, pauses, stops or
+  finishes. Single keys are never announced; a run can have hundreds.
 
 ### Humble Choice
 
@@ -304,24 +315,30 @@ className="num">N</span> label</span>`: 1.5px solid `--rule-soft` border, bg `--
 
 ### History
 
-- H1 "History". Two columns: table (1fr) and export card (320px), gap 24px.
-- Table: `.sheet` holding a real `<table>`: thead cells styled as `.sheet-cols`, rows as
-  `.sheet-row` (dashed perforations). Name 15px; Result as `Stamp` (Added/Already owned/code
-  label; "In progress" stays plain `.data` text); Date in `.data`. No stamp animation here.
-- Export card: the carbon copy. bg `--carbon-copy`, 1.5px dashed `--carbon` border, radius
-  `--radius`, padding 20px. H2 "Export to CSV" in `--carbon`. Options stacked, 10px apart; primary
-  "Export…" at the bottom; "Nothing to export" in `--ink-2`. The saved and failed banners sit
-  directly above the button, so they stay in view when the card is below a long table; Retry runs the
-  export again, asking for REVEAL again first when keys would be revealed.
+- H1 "History" with "Export to CSV" (secondary) at the right. The table is a `.sheet` that fills the
+  window and scrolls inside, with its head pinned: Name 15px, Result as `Stamp` ("In progress" stays
+  plain `.data` text), Date in `.data`, right-aligned. No stamp animation here.
+- The button opens the export panel above the table: the carbon copy (`--carbon-copy`, 1.5px dashed
+  `--carbon`), options in two columns, then a foot with the result, "Cancel" ("Close" after saving) and
+  "Save CSV file…" (primary). Focus moves into the panel and back to the button on close.
+- "Reveal those first (uses up gift links)" stays disabled until "Keys not revealed yet" is ticked, and
+  every attempt, including after a failure, asks for the typed REVEAL confirmation.
+- The result sits beside the button that caused it: "Saved to …", "The file wasn't saved. Try again.",
+  or "Nothing to export".
 
 ### Settings
 
-- H1 "Settings". Groups stack with 24px gaps, max-width 760px.
-- Each group is a `.sheet` with the H2 as a header row (padding 16px 20px 12px) and rows
-  (`.settings-row`) separated by dashed perforations, padding 14px 20px.
-- `select` is themed: `appearance: none`, a CSS-drawn chevron (rotated bordered square, `--ink-2`) inside a `.select-wrap`, padding-right 36px. `select` and text/password inputs: height 40, 1.5px solid `--ink-2` border, radius `--radius`,
-  bg `--sheet`, `--ink`, 15px body font, padding 0 12px; focus ring `--focus`.
-- Delete all local data: `danger` button. About: version in `.data`.
+- H1 "Settings". Groups stack with 16px gaps, max-width 760px. Each is a `.sheet` with an H2 and rows
+  split by dashed perforations.
+- **Row:** the name and an optional 13px `--ink-2` explanation on the left, one control on the right.
+- Accounts: each service shows "Signed in" or "Signed out" with a dot, and only the button that applies
+  (Sign out, or a primary Sign in). The rail changes at the same moment.
+- Automatic checks: Look for new keys (select), Keep running in background, Launch at login.
+- Updates: the opt-in toggle with its "(contacts GitHub)" note, then the version with "Check for updates now".
+- Your data: the no-keychain notice when it applies, and Delete all local data (`danger`).
+- `NOT_AFFILIATED` closes the page in `.muted .small`.
+- `select` is themed: `appearance: none`, a CSS-drawn chevron in a `.select-wrap`, height 40, 1.5px
+  solid `--ink-2` border, radius `--radius`, bg `--sheet`, 15px body font; focus ring `--focus`.
 
 ### Welcome (inside the unsigned-in coupon)
 

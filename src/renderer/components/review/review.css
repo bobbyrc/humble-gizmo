@@ -8,6 +8,17 @@
   display: flex;
   flex-direction: column;
 }
+.review-screen .screen-header {
+  align-items: center;
+  margin-bottom: 20px;
+}
+.review-screen .screen-header h1 {
+  white-space: nowrap;
+}
+.review-screen > .banner {
+  margin-bottom: 16px;
+  flex: none;
+}
 .review-screen > .tabs {
   flex: 1;
   min-height: 0;
@@ -37,7 +48,7 @@
 /* The coupon sheet: the first 64px is the tear-off stub, the rest is the sheet. */
 .review-sheet {
   --stub: color-mix(in srgb, var(--carbon-copy) 60%, var(--sheet));
-  --col-from: 260px;
+  --col-from: 290px;
   --col-note: 240px;
   position: relative;
   flex: 1;
@@ -77,11 +88,11 @@
   margin: 0;
 }
 .review-hint {
-  padding: 12px 20px;
+  padding: 11px 20px 11px 80px;
   border-bottom: 1px dashed var(--rule-soft);
   background: transparent;
   font-size: 14px;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .review-cols,
 .review-row {
@@ -92,13 +103,6 @@
     );
   align-items: center;
   background: transparent;
-}
-/* At the 900px minimum window the fixed columns would squeeze the name to nothing. */
-@media (max-width: 1100px) {
-  .review-sheet {
-    --col-from: 160px;
-    --col-note: 150px;
-  }
 }
 /* Head cells anchor their column divider. */
 .review-cols > span {
@@ -121,10 +125,11 @@
   bottom: 0;
   left: 4px;
   width: 1px;
-  background: var(--rule-soft);
+  background: var(--ink-2);
 }
-.review-col-resizer:focus {
-  outline: none;
+.review-col-resizer:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
 }
 .review-col-resizer:hover::before,
 .review-col-resizer:focus-visible::before,
@@ -197,6 +202,17 @@
 .review-row-pills > :first-child {
   margin-left: auto;
 }
+.review-match {
+  margin-left: auto;
+  text-align: right;
+  white-space: normal;
+  font: 600 14px/1.25 var(--font-body);
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .review-empty {
   margin: 0;
   color: var(--ink-2);
@@ -211,4 +227,39 @@
 }
 .review-sheet-loading {
   padding: 32px;
+}
+/* Narrow windows: the From and Note columns stack under each game name. Both dividers hide
+   with their columns, so they are only draggable where the columns are shown. */
+@media (max-width: 1100px) {
+  .review-screen .tabs-list [role='tab'] {
+    padding-left: 12px;
+    padding-right: 14px;
+    letter-spacing: 0.06em;
+  }
+  .review-cols,
+  .review-row {
+    grid-template-columns: 44px minmax(0, 1fr) 230px;
+  }
+  .review-cols > :nth-child(3),
+  .review-col-resizer {
+    display: none;
+  }
+  .review-row {
+    grid-template-rows: 1fr 1fr;
+  }
+  .review-row .checkbox input {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .review-row .checkbox label {
+    grid-area: 1 / 2;
+    align-self: end;
+  }
+  .review-row-from {
+    grid-area: 2 / 2;
+    align-self: start;
+  }
+  .review-row-pills {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+  }
 }

@@ -12,6 +12,7 @@ import {
   isRunActive,
   nameFor,
   resetRunSession,
+  getRunTotal,
   setFreshLibrary
 } from '../../src/renderer/runState'
 
@@ -47,6 +48,9 @@ function item(
   }
 }
 
+const HINT_MAYBE =
+  'You may already have these on Steam under a slightly different name. Tick only the ones you still want to redeem.'
+
 function Where(): React.JSX.Element {
   return <div data-testid="where">{useNav().screen}</div>
 }
@@ -65,7 +69,7 @@ describe('Review', () => {
     const items = Array.from({ length: 2000 }, (_, i) => item(i))
     mockGizmo({ buildReview: vi.fn(async () => items) })
     renderReview()
-    expect(await screen.findByRole('heading', { name: 'Ready to redeem 2000 games' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Ready to redeem 2000' })).toBeTruthy()
     const rows = screen.getAllByRole('listitem')
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.length).toBeLessThan(100)
@@ -127,10 +131,11 @@ describe('Review', () => {
     renderReview()
     await screen.findByText('Game 1')
     expect(screen.queryByText('Game 2')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: /^Might already own/ }))
-    expect(screen.getByText('check these')).toBeTruthy()
-    expect(screen.getByText('matches Game Two')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /^Failed before/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Maybe owned/ }))
+    expect(screen.getByText(HINT_MAYBE)).toBeTruthy()
+    expect(screen.getByText('Looks like')).toBeTruthy()
+    expect(screen.getByText('Game Two').getAttribute('title')).toBe('Game Two')
+    fireEvent.click(screen.getByRole('tab', { name: /^Failed/ }))
     expect(screen.getByText("won't work")).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /^Will redeem/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Untick all Will redeem' }))
@@ -151,8 +156,8 @@ describe('Review', () => {
     })
     renderReview()
     await screen.findByText('Game 1')
-    fireEvent.click(screen.getByRole('tab', { name: /^Might already own/ }))
-    expect(document.querySelector('.review-hint')?.textContent).toBe('check these')
+    fireEvent.click(screen.getByRole('tab', { name: /^Maybe owned/ }))
+    expect(document.querySelector('.review-hint')?.textContent).toBe(HINT_MAYBE)
   })
 
   it('Redeem starts the run with ticked ids, remembers names and goes to run', async () => {
@@ -258,7 +263,7 @@ describe('Review', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Tick all Will redeem' }))
     expect(screen.getByRole('button', { name: 'Redeem 2' })).toBeTruthy()
     expect((screen.getByLabelText('Game 2') as HTMLInputElement).checked).toBe(false)
-    fireEvent.click(screen.getByRole('tab', { name: /^You already own/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Owned/ }))
     expect((screen.getByLabelText('Game 3') as HTMLInputElement).checked).toBe(true)
   })
 
@@ -291,9 +296,9 @@ describe('Review', () => {
     })
     renderReview()
     await screen.findByRole('button', { name: 'Redeem 1' })
-    fireEvent.click(screen.getByRole('tab', { name: /^Already done/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Done/ }))
     const head = screen.getByRole('checkbox', {
-      name: 'Tick all Already done in an earlier run'
+      name: 'Tick all Done'
     }) as HTMLInputElement
     expect(head.disabled).toBe(true)
   })
@@ -310,11 +315,7 @@ describe('Review', () => {
     renderReview()
     await screen.findByText('Game 1')
     const tabs = screen.getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual([
-      'Will redeem 2',
-      'Might already own 1',
-      'Already done in an earlier run 1'
-    ])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Will redeem 2', 'Maybe owned 1', 'Done 1'])
     expect(screen.getByRole('tablist', { name: 'Key groups' })).toBeTruthy()
     expect(tabs[0].getAttribute('aria-selected')).toBe('true')
   })
@@ -324,7 +325,7 @@ describe('Review', () => {
     renderReview()
     await screen.findByRole('button', { name: 'Redeem 2' })
     fireEvent.click(screen.getByLabelText('Game 1'))
-    fireEvent.click(screen.getByRole('tab', { name: /^You already own/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Owned/ }))
     expect(screen.queryByLabelText('Game 1')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: /^Will redeem/ }))
     expect((screen.getByLabelText('Game 1') as HTMLInputElement).checked).toBe(false)
@@ -375,6 +376,12 @@ describe('Review refresh and reattach', () => {
     expect(await screen.findByText("Couldn't load 3 orders — try again later")).toBeTruthy()
   })
 
+  it('uses the singular for one failed order', async () => {
+    mockGizmo({ loadLibrary: vi.fn(async () => ({ keys: 1, steamKeys: 1, failedOrders: 1 })) })
+    renderReview()
+    expect(await screen.findByText("Couldn't load 1 order — try again later")).toBeTruthy()
+  })
+
   it('shows no order warning when none failed', async () => {
     mockGizmo()
     renderReview()
@@ -418,7 +425,7 @@ describe('Review refresh and reattach', () => {
         return () => undefined
       })
     })
-    beginRunSession()
+    beginRunSession(1)
     cb({ type: 'key-start', id: 'a' })
     renderReview()
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('run'))
@@ -432,7 +439,7 @@ describe('Review refresh and reattach', () => {
     const api = mockGizmo({ buildReview: vi.fn(async () => [item(1)]) })
     renderReview()
     const btn = await screen.findByRole('button', { name: 'Redeem 1' })
-    beginRunSession()
+    beginRunSession(1)
     fireEvent.click(btn)
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('run'))
     expect(api.startRun).not.toHaveBeenCalled()
@@ -457,11 +464,11 @@ describe('Review refresh and reattach', () => {
     const g = mockGizmo({ buildReview: vi.fn(async () => [item(1)]) })
     setFreshLibrary({ keys: 1, steamKeys: 1, failedOrders: 0 })
     renderReview()
-    expect(await screen.findByRole('heading', { name: 'Ready to redeem 1 games' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Ready to redeem 1' })).toBeTruthy()
     expect(g.loadLibrary).not.toHaveBeenCalled()
     cleanup()
     renderReview()
-    expect(await screen.findByRole('heading', { name: 'Ready to redeem 1 games' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Ready to redeem 1' })).toBeTruthy()
     expect(g.loadLibrary).toHaveBeenCalledTimes(1)
   })
 })
@@ -484,7 +491,7 @@ describe('Review resizable columns', () => {
     await screen.findByRole('button', { name: 'Redeem 1' })
     const from = screen.getByRole('separator', { name: 'Resize From column' })
     const note = screen.getByRole('separator', { name: 'Resize Note column' })
-    expect(from.getAttribute('aria-valuenow')).toBe('260')
+    expect(from.getAttribute('aria-valuenow')).toBe('290')
     expect(from.getAttribute('aria-valuemin')).toBe('120')
     expect(from.getAttribute('aria-valuemax')).toBe('480')
     expect(note.getAttribute('aria-valuenow')).toBe('240')
@@ -499,9 +506,9 @@ describe('Review resizable columns', () => {
     await screen.findByRole('button', { name: 'Redeem 1' })
     const from = screen.getByRole('separator', { name: 'Resize From column' })
     fireEvent.keyDown(from, { key: 'ArrowLeft' })
-    expect(from.getAttribute('aria-valuenow')).toBe('276')
-    expect(sheet().style.getPropertyValue('--col-from')).toBe('276px')
-    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({ from: 276, note: 240 })
+    expect(from.getAttribute('aria-valuenow')).toBe('306')
+    expect(sheet().style.getPropertyValue('--col-from')).toBe('306px')
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({ from: 306, note: 240 })
   })
 
   it('Home resets both columns and removes the stored widths', async () => {
@@ -541,7 +548,7 @@ describe('Review resizable columns', () => {
     await screen.findByRole('button', { name: 'Redeem 1' })
     expect(
       screen.getByRole('separator', { name: 'Resize From column' }).getAttribute('aria-valuenow')
-    ).toBe('260')
+    ).toBe('290')
     expect(sheet().style.getPropertyValue('--col-from')).toBe('')
   })
 
@@ -562,7 +569,7 @@ describe('Review resizable columns', () => {
     expect(await screen.findByRole('button', { name: 'Redeem 1' })).toBeTruthy()
     expect(
       screen.getByRole('separator', { name: 'Resize From column' }).getAttribute('aria-valuenow')
-    ).toBe('260')
+    ).toBe('290')
     spy.mockRestore()
   })
 
@@ -578,5 +585,74 @@ describe('Review resizable columns', () => {
     // 700 - 104 - 240 (Note) - 200 (Game) leaves at most 156px for From.
     fireEvent.keyDown(from, { key: 'ArrowLeft' })
     expect(from.getAttribute('aria-valuenow')).toBe('156')
+  })
+})
+
+describe('Review layout and copy', () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  function stubMatchMedia(matches: boolean): void {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    })) as unknown as typeof window.matchMedia
+  }
+
+  it('names the count in the heading without the word games', async () => {
+    mockGizmo({ buildReview: vi.fn(async () => [item(1), item(2)]) })
+    renderReview()
+    expect(await screen.findByRole('heading', { name: 'Ready to redeem 2' })).toBeTruthy()
+  })
+
+  it('shows a Redeem heading in the loading and error states', async () => {
+    mockGizmo({ buildReview: vi.fn(() => new Promise<ReviewItem[]>(() => undefined)) })
+    const { unmount } = render(
+      <NavProvider initial="review">
+        <Review />
+      </NavProvider>
+    )
+    expect(screen.getByRole('heading', { name: 'Redeem' })).toBeTruthy()
+    unmount()
+    cleanup()
+    mockGizmo({ buildReview: vi.fn().mockRejectedValue(new Error('boom')) })
+    renderReview()
+    await screen.findByText('Something went wrong. Try again.')
+    expect(screen.getByRole('heading', { name: 'Redeem' })).toBeTruthy()
+  })
+
+  it('narrow windows give rows 56px height, stacked under the name', async () => {
+    stubMatchMedia(true)
+    mockGizmo({ buildReview: vi.fn(async () => [item(1), item(2)]) })
+    renderReview()
+    await screen.findByText('Game 2')
+    const rows = screen.getAllByRole('listitem')
+    expect(rows[0].style.height).toBe('56px')
+    expect(rows[1].style.top).toBe('56px')
+  })
+
+  it('wide windows keep 44px rows and both column dividers', async () => {
+    stubMatchMedia(false)
+    mockGizmo({ buildReview: vi.fn(async () => [item(1), item(2)]) })
+    renderReview()
+    await screen.findByText('Game 2')
+    expect(screen.getAllByRole('listitem')[1].style.top).toBe('44px')
+    expect(screen.getByRole('separator', { name: 'Resize From column' })).toBeTruthy()
+    expect(screen.getByRole('separator', { name: 'Resize Note column' })).toBeTruthy()
+  })
+
+  it('records the ticked count as the run total when a run starts', async () => {
+    mockGizmo({ buildReview: vi.fn(async () => [item(1), item(2)]) })
+    renderReview()
+    fireEvent.click(await screen.findByRole('button', { name: 'Redeem 2' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('run'))
+    expect(getRunTotal()).toBe(2)
   })
 })

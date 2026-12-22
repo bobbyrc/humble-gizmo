@@ -14,6 +14,6 @@ export const newKeysNotification = (n: number) => `${n} new games ready to redee
 export const NO_KEYRING_NOTICE =
   'Your system has no password keychain, so revealed keys are saved unencrypted on this computer.';
 export const GROUP_LABELS = {
-  will_redeem: 'Will redeem', maybe_owned: 'Might already own', owned: 'You already own',
-  failed_before: 'Failed before', done_before: 'Already done in an earlier run',
+  will_redeem: 'Will redeem', maybe_owned: 'Maybe owned', owned: 'Owned',
+  failed_before: 'Failed', done_before: 'Done',
 } as const;
