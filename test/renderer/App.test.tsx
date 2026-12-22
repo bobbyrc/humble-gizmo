@@ -109,7 +109,7 @@ describe('App', () => {
 
   it('shows a steam account as signed out when a run stops for it', async () => {
     let emit: (e: RunEvent) => void = () => undefined
-    mockGizmo({
+    const api = mockGizmo({
       onRunEvent: vi.fn((cb: (e: RunEvent) => void) => {
         emit = cb
         return () => undefined
@@ -117,6 +117,8 @@ describe('App', () => {
     })
     await renderApp()
     await screen.findByRole('heading', { name: 'Redeem' })
+    // The shell subscribes to run events just after it appears; its own status poll shows it has.
+    await waitFor(() => expect(api.status).toHaveBeenCalledTimes(2))
     beginRunSession(1)
     act(() => emit({ type: 'stopped', reason: 'steam-signed-out' }))
     expect(await screen.findByRole('button', { name: /Steam.*Signed out/ })).toBeTruthy()
