@@ -8,7 +8,7 @@ import { HumbleApi } from '../humble/humbleApi'
 import type { HttpClient } from '../net/httpClient'
 import { SessionHttpClient } from '../net/sessionHttpClient'
 import { createHumbleHttpClient } from '../net/transportConfig'
-import { steamIdFromLoginCookie } from '../steam/steamId'
+import { accessTokenFromLoginCookie, steamIdFromLoginCookie } from '../steam/steamId'
 import { checkSignedIn, openSignInWindow } from '../windows/signIn'
 import { trimLibrary, trimOwnedNames } from './fixtureTrim'
 
@@ -107,13 +107,10 @@ async function captureSteam(salt: string): Promise<void> {
   const http = new SessionHttpClient('persist:steam')
 
   await step('owned-names', async () => {
-    const cfg = await http.get(`${STORE}/pointssummary/ajaxgetasyncconfig`)
-    const cfgJson = parseJson(cfg.body)
-    const data = isRecord(cfgJson) && isRecord(cfgJson.data) ? cfgJson.data : {}
-    const token = data.webapi_token
     const login = await http.getCookie(STORE, 'steamLoginSecure')
     const steamId = login ? steamIdFromLoginCookie(login) : null
-    if (typeof token !== 'string' || token === '' || steamId === null) {
+    const token = login ? accessTokenFromLoginCookie(login) : null
+    if (token === null || steamId === null) {
       throw new Error('no web token or steam id')
     }
     const query = new URLSearchParams({

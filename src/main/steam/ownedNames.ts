@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ServiceChangedError, SessionExpiredError } from '../../shared/errors'
 import type { HttpClient } from '../net/httpClient'
-import { steamIdFromLoginCookie } from './steamId'
+import { accessTokenFromLoginCookie, steamIdFromLoginCookie } from './steamId'
 
 /** Resolves appid -> game name for the signed-in user's library. */
 export interface OwnedNamesSource {
@@ -13,9 +13,6 @@ const API = 'https://api.steampowered.com'
 
 type Res = { status: number; body: string }
 
-const configSchema = z
-  .object({ data: z.object({ webapi_token: z.string().min(1) }).passthrough() })
-  .passthrough()
 const gameSchema = z.object({ appid: z.number(), name: z.string().optional() }).passthrough()
 const ownedGamesSchema = z
   .object({
@@ -67,13 +64,6 @@ function toMap(
   return out
 }
 
-async function requireSteamId(http: HttpClient): Promise<string> {
-  const cookie = await http.getCookie(STORE, 'steamLoginSecure')
-  const id = cookie ? steamIdFromLoginCookie(cookie) : null
-  if (!id) throw new SessionExpiredError('steam')
-  return id
-}
-
 async function getOwnedGames(
   http: HttpClient,
   query: URLSearchParams,
@@ -85,15 +75,16 @@ async function getOwnedGames(
   return toMap(games, game_count, label)
 }
 
-/** Short-lived web API token from the store page, used with the public Web API. */
+/** Uses the access token in Steam's login cookie (valid about a day) with the public Web API. */
 export class WebTokenOwnedNames implements OwnedNamesSource {
   constructor(private readonly http: HttpClient) {}
 
   async fetch(): Promise<Map<number, string>> {
-    const cfg = await this.http.get(`${STORE}/pointssummary/ajaxgetasyncconfig`)
-    checkOk(cfg, 'web token config')
-    const token = parseJson(cfg.body, configSchema, 'web token config').data.webapi_token
-    const steamId = await requireSteamId(this.http)
+    const cookie = await this.http.getCookie(STORE, 'steamLoginSecure')
+    const steamId = cookie ? steamIdFromLoginCookie(cookie) : null
+    if (!cookie || !steamId) throw new SessionExpiredError('steam')
+    const token = accessTokenFromLoginCookie(cookie)
+    if (!token) throw new ServiceChangedError('steam', 'login token')
     return getOwnedGames(
       this.http,
       new URLSearchParams({

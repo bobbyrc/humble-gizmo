@@ -6,7 +6,11 @@ import {
   type OwnedNamesSource
 } from '../../src/main/steam/ownedNames'
 import { SteamApi } from '../../src/main/steam/steamApi'
-import { loginTokenExpired, steamIdFromLoginCookie } from '../../src/main/steam/steamId'
+import {
+  accessTokenFromLoginCookie,
+  loginTokenExpired,
+  steamIdFromLoginCookie
+} from '../../src/main/steam/steamId'
 import { ServiceChangedError, SessionExpiredError } from '../../src/shared/errors'
 
 type Res = { status: number; body: string }
@@ -14,12 +18,13 @@ type Call = { method: 'GET' | 'POST'; url: string; form?: [string, string][] }
 
 const STORE = 'https://store.steampowered.com'
 const ID = '76561198000000001'
+const TOKEN = 'head.pay-load_1.sig'
 
 class FakeHttp implements HttpClient {
   calls: Call[] = []
   cookies: Record<string, string | undefined> = {
     sessionid: 'sess-1',
-    steamLoginSecure: `${ID}%7C%7Cjwt`
+    steamLoginSecure: `${ID}%7C%7C${TOKEN}`
   }
   constructor(private handler: (call: Call) => Res) {}
   async get(url: string): Promise<Res> {
@@ -58,6 +63,18 @@ describe('steamIdFromLoginCookie', () => {
   it('returns null otherwise', () => {
     expect(steamIdFromLoginCookie('garbage')).toBeNull()
     expect(steamIdFromLoginCookie('')).toBeNull()
+  })
+})
+
+describe('accessTokenFromLoginCookie', () => {
+  it('reads the JWT after either separator', () => {
+    expect(accessTokenFromLoginCookie(`${ID}%7C%7C${TOKEN}`)).toBe(TOKEN)
+    expect(accessTokenFromLoginCookie(`${ID}||${TOKEN}`)).toBe(TOKEN)
+  })
+  it('returns null for anything that is not a JWT', () => {
+    for (const v of [`${ID}%7C%7Cabc`, `${ID}%7C%7C`, `${ID}||a.b`, TOKEN, 'garbage', '']) {
+      expect(accessTokenFromLoginCookie(v)).toBeNull()
+    }
   })
 })
 
@@ -198,10 +215,11 @@ describe('SteamApi.registerKey', () => {
 })
 
 describe('WebTokenOwnedNames', () => {
-  it('uses the token and steamid, mapping appid and name', async () => {
+  // Steam's store answers its old token address with an HTML page, so only the list is requested.
+  it('uses the login cookie token and steamid in one request, mapping appid and name', async () => {
     const http = new FakeHttp((c) =>
-      c.url.includes('ajaxgetasyncconfig')
-        ? ok({ data: { webapi_token: 'tok' } })
+      c.url.startsWith(STORE)
+        ? { status: 200, body: '<!DOCTYPE html><title>Store</title>' }
         : ownedList([
             { appid: 10, name: 'Ten' },
             { appid: 11, name: 'Eleven' }
@@ -212,11 +230,12 @@ describe('WebTokenOwnedNames', () => {
       [10, 'Ten'],
       [11, 'Eleven']
     ])
-    const u = new URL(http.calls[1].url)
+    expect(http.calls).toHaveLength(1)
+    const u = new URL(http.calls[0].url)
     expect(u.origin + u.pathname).toBe(
       'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/'
     )
-    expect(u.searchParams.get('access_token')).toBe('tok')
+    expect(u.searchParams.get('access_token')).toBe(TOKEN)
     expect(u.searchParams.get('steamid')).toBe(ID)
     expect(u.searchParams.get('include_appinfo')).toBe('1')
     expect(u.searchParams.get('include_played_free_games')).toBe('1')
@@ -235,9 +254,7 @@ describe('WebTokenOwnedNames', () => {
       ['over 5% nameless', () => ownedList(twenty(18), 20)]
     ]
     for (const [, body] of cases) {
-      const http = new FakeHttp((c) =>
-        c.url.includes('ajaxgetasyncconfig') ? ok({ data: { webapi_token: 't' } }) : body()
-      )
+      const http = new FakeHttp(body)
       await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(Error)
     }
   })
@@ -247,29 +264,36 @@ describe('WebTokenOwnedNames', () => {
       appid: i,
       name: i === 0 ? undefined : `G${i}`
     }))
-    const http = new FakeHttp((c) =>
-      c.url.includes('ajaxgetasyncconfig') ? ok({ data: { webapi_token: 't' } }) : ownedList(games)
-    )
+    const http = new FakeHttp(() => ownedList(games))
     expect((await new WebTokenOwnedNames(http).fetch()).size).toBe(19)
   })
 
-  it('throws ServiceChangedError without leaking the token when the config lacks it', async () => {
-    const http = new FakeHttp(() => ok({ data: {} }))
+  it('throws ServiceChangedError and sends nothing when the cookie holds no token', async () => {
+    const http = new FakeHttp(() => ownedList([{ appid: 1, name: 'A' }]))
+    http.cookies.steamLoginSecure = `${ID}%7C%7Cabc`
+    await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(ServiceChangedError)
+    expect(http.calls).toHaveLength(0)
+  })
+
+  it('an HTML page instead of the list is ServiceChangedError', async () => {
+    const http = new FakeHttp(() => ({ status: 200, body: '<!DOCTYPE html><title>Store</title>' }))
     await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(ServiceChangedError)
   })
 
+  it('a token Steam rejects is session expired', async () => {
+    const http = new FakeHttp(() => ({ status: 401, body: '' }))
+    await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(SessionExpiredError)
+  })
+
   it('error messages carry no token or steamid', async () => {
-    const http = new FakeHttp((c) =>
-      c.url.includes('ajaxgetasyncconfig')
-        ? ok({ data: { webapi_token: 'SECRET-TOKEN' } })
-        : { status: 500, body: 'SECRET-TOKEN' }
-    )
+    const http = new FakeHttp(() => ({ status: 500, body: TOKEN }))
     const err = await new WebTokenOwnedNames(http).fetch().catch((e: Error) => e)
-    expect((err as Error).message).not.toMatch(/SECRET-TOKEN|7656/)
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).not.toMatch(/pay-load|7656/)
   })
 
   it('a missing login cookie is session expired', async () => {
-    const http = new FakeHttp(() => ok({ data: { webapi_token: 't' } }))
+    const http = new FakeHttp(() => ownedList([{ appid: 1, name: 'A' }]))
     http.cookies.steamLoginSecure = undefined
     await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(SessionExpiredError)
   })
@@ -277,13 +301,9 @@ describe('WebTokenOwnedNames', () => {
 
 describe('createOwnedNamesSource', () => {
   it('reads names through the web token', async () => {
-    const http = new FakeHttp((c) =>
-      c.url.includes('ajaxgetasyncconfig')
-        ? ok({ data: { webapi_token: 'tok' } })
-        : ownedList([{ appid: 1, name: 'A' }])
-    )
+    const http = new FakeHttp(() => ownedList([{ appid: 1, name: 'A' }]))
     const result = await createOwnedNamesSource(http).fetch()
     expect(result.get(1)).toBe('A')
-    expect(http.calls).toHaveLength(2)
+    expect(http.calls).toHaveLength(1)
   })
 })
