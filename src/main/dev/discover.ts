@@ -92,9 +92,14 @@ async function sessionStatus(): Promise<string> {
   return isRecord(json) && typeof json.status === 'string' ? stringKind(json.status) : 'no status'
 }
 
-/** Humble's own login page in a window. The user types; this only watches the address. */
-function openLogin(): Promise<void> {
+/**
+ * Humble's own login page in a window. The user types; this only watches the address. Resolves with
+ * the pages it passed through (ids removed) and why it closed, so a failed sign-in can be explained.
+ */
+function openLogin(): Promise<{ closedBy: string; trail: string[] }> {
   return new Promise((resolve) => {
+    const trail: string[] = []
+    let closedBy = 'user'
     const win = new BrowserWindow({
       width: 520,
       height: 760,
@@ -108,18 +113,33 @@ function openLogin(): Promise<void> {
       }
     })
     const guard = (event: { preventDefault: () => void }, url: string): void => {
-      if (!isAllowedSignInNavigation(url)) event.preventDefault()
+      if (isAllowedSignInNavigation(url)) return
+      event.preventDefault()
+      trail.push(`blocked ${safePath(url)}`)
     }
     win.webContents.on('will-navigate', guard)
     win.webContents.on('will-redirect', guard)
     win.webContents.setWindowOpenHandler(({ url }) => {
+      trail.push(`popup ${safePath(url)}`)
       if (isAllowedSignInNavigation(url)) void win.loadURL(url)
       return { action: 'deny' }
     })
-    win.webContents.on('did-navigate', (_e, url) => {
-      if (url.startsWith(`${HUMBLE}/home/`)) win.close()
+    win.webContents.on('did-navigate', (_e, url, status) => {
+      trail.push(`${status} ${safePath(url)}`)
+      if (!url.startsWith(HUMBLE)) return
+      // Reaching a page is not proof: the library page loads for signed-out visitors too.
+      void sessionStatus().then(
+        (s) => {
+          trail.push(`session ${s}`)
+          const unproven = s === 'word:anonymous' || s === 'no status' || s.startsWith('http ')
+          if (unproven || win.isDestroyed()) return
+          closedBy = 'signed in'
+          win.close()
+        },
+        () => trail.push('session check failed')
+      )
     })
-    win.on('closed', () => resolve())
+    win.on('closed', () => resolve({ closedBy, trail }))
     win.loadURL(`${HUMBLE}/home/purchases`).catch(() => undefined)
   })
 }
@@ -341,7 +361,7 @@ export async function runDiscover(): Promise<void> {
     installGuard()
     report.sessionBefore = await sessionStatus()
     if (report.sessionBefore === 'word:anonymous' && process.env.GIZMO_DISCOVER !== 'signed-out') {
-      await openLogin()
+      report.signIn = await openLogin()
     }
     report.sessionAfter = await sessionStatus()
     const cookies = await ses().cookies.get({ domain: 'humblebundle.com' })
