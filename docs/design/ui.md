@@ -312,7 +312,7 @@ className="num">N</span> label</span>`: 1.5px solid `--rule-soft` border, bg `--
   `--radius`, padding 20px. H2 "Export to CSV" in `--carbon`. Options stacked, 10px apart; primary
   "Export…" at the bottom; "Nothing to export" in `--ink-2`. The saved and failed banners sit
   directly above the button, so they stay in view when the card is below a long table; Retry runs the
-  export again.
+  export again, asking for REVEAL again first when keys would be revealed.
 
 ### Settings
 
