@@ -2,26 +2,25 @@ import { app } from 'electron'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { findChoiceOrders, parseMonthPage } from '../../core/choice'
 import { hasLeaks, sanitizeWithOriginals } from '../../core/sanitize'
+import { componentProps, actionResult, parseFlight } from '../humble/flight'
 import { HumbleApi } from '../humble/humbleApi'
-import { steamIdFromLoginCookie } from '../steam/steamId'
-import { trimOrders, trimOwnedNames, trimUserdata } from './fixtureTrim'
+import type { HttpClient } from '../net/httpClient'
 import { SessionHttpClient } from '../net/sessionHttpClient'
 import { createHumbleHttpClient } from '../net/transportConfig'
+import { steamIdFromLoginCookie } from '../steam/steamId'
 import { checkSignedIn, openSignInWindow } from '../windows/signIn'
+import { trimLibrary, trimOwnedNames } from './fixtureTrim'
 
 /**
  * Dev tool (npm run capture): saves SANITIZED Humble and Steam responses as test fixtures in
  * test/fixtures/captured/. Raw responses stay in memory. This code never logs a body, cookie,
  * token or key; it prints only file names and counts.
+ * GIZMO_CAPTURE=humble captures Humble only and never opens a Steam window.
  */
 
-const HUMBLE = 'https://www.humblebundle.com'
 const STORE = 'https://store.steampowered.com'
 const API = 'https://api.steampowered.com'
-const ORDER_COUNT = 30
-const EXTRA_BATCH = 30
 
 const OUT_DIR = join(process.cwd(), 'test', 'fixtures', 'captured')
 
@@ -41,10 +40,6 @@ function parseJson(text: string): unknown {
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
-
-function isChoiceOrder(o: unknown): boolean {
-  return isRecord(o) && isRecord(o.product) && o.product.category === 'subscriptioncontent'
-}
 
 /** Sanitizes, refuses to write if anything key- or email-shaped survived, then writes pretty JSON. */
 function save(name: string, raw: unknown, salt: string): void {
@@ -66,46 +61,50 @@ async function step(name: string, fn: () => Promise<void>): Promise<void> {
   }
 }
 
-async function captureHumble(salt: string): Promise<void> {
-  const http = createHumbleHttpClient()
-  const api = new HumbleApi(http)
-  const gamekeys = await api.listOrderGamekeys()
-  console.log(`humble order list: ${gamekeys.length} orders`)
-
-  const first = await api.getOrders(gamekeys.slice(0, ORDER_COUNT), { concurrency: 5 })
-  const orders = [...first.orders]
-  if (first.failed.length > 0) console.log(`humble: ${first.failed.length} orders failed`)
-
-  // Make sure at least one Choice (subscriptioncontent) order is in the sample.
-  let rest = gamekeys.slice(ORDER_COUNT)
-  while (!orders.some(isChoiceOrder) && rest.length > 0) {
-    const batch = await api.getOrders(rest.slice(0, EXTRA_BATCH), { concurrency: 5 })
-    orders.push(...batch.orders.filter(isChoiceOrder))
-    rest = rest.slice(EXTRA_BATCH)
+/** Passes every call through and keeps the bodies of the library list and group pages in memory. */
+function recording(http: HttpClient, kept: { lists: string[]; groups: string[] }): HttpClient {
+  return {
+    get: async (url, headers) => {
+      const res = await http.get(url, headers)
+      if (new URL(url).pathname.startsWith('/home/library/group/')) kept.groups.push(res.body)
+      return res
+    },
+    post: async (url, body, headers) => {
+      const res = await http.post(url, body, headers)
+      if (new URL(url).pathname === '/home/library') kept.lists.push(res.body)
+      return res
+    },
+    postForm: http.postForm.bind(http),
+    getCookie: http.getCookie.bind(http)
   }
-  save('orders.json', trimOrders(orders), salt)
+}
 
-  await step('choice-month', async () => {
-    const choice = findChoiceOrders(orders)[0]
-    if (!choice) {
-      console.log('no claimable Choice order; choice-month.json skipped')
-      return
+async function captureHumble(salt: string): Promise<void> {
+  const kept = { lists: [] as string[], groups: [] as string[] }
+  await new HumbleApi(recording(createHumbleHttpClient(), kept)).loadLibrary()
+
+  // A retried page or a second load records the same row again: keep the last one per id.
+  const rows = new Map<string, unknown>()
+  for (const text of kept.lists) {
+    const results = actionResult(text)?.results
+    if (!Array.isArray(results)) continue
+    for (const r of results) if (isRecord(r) && typeof r.id === 'string') rows.set(r.id, r)
+  }
+  const pages = new Map<string, unknown>()
+  for (const text of kept.groups) {
+    for (const c of componentProps(parseFlight(text))) {
+      const page = c.props.userLibraryItem
+      if (isRecord(page) && typeof page.id === 'string') pages.set(page.id, page)
     }
-    const res = await http.get(`${HUMBLE}/membership/${encodeURIComponent(choice.choiceUrl)}`)
-    if (res.status < 200 || res.status >= 300) throw new Error('choice page status')
-    save('choice-month.json', parseMonthPage(res.body), salt)
-  })
+  }
+  const items = [...rows.values()]
+  const groups = [...pages.values()]
+  console.log(`humble library: ${items.length} items, ${groups.length} group pages`)
+  save('library.json', trimLibrary(items, groups, salt), salt)
 }
 
 async function captureSteam(salt: string): Promise<void> {
   const http = new SessionHttpClient('persist:steam')
-
-  await step('userdata', async () => {
-    const res = await http.get(`${STORE}/dynamicstore/userdata/`)
-    const json = parseJson(res.body)
-    if (res.status !== 200 || json === undefined) throw new Error('userdata response')
-    save('userdata.json', trimUserdata(json), salt)
-  })
 
   await step('owned-names', async () => {
     const cfg = await http.get(`${STORE}/pointssummary/ajaxgetasyncconfig`)
@@ -121,7 +120,8 @@ async function captureSteam(salt: string): Promise<void> {
       access_token: token,
       steamid: steamId,
       include_appinfo: '1',
-      include_played_free_games: '1'
+      include_played_free_games: '1',
+      skip_unvetted_apps: 'false'
     })
     const res = await http.get(`${API}/IPlayerService/GetOwnedGames/v1/?${query.toString()}`)
     const json = parseJson(res.body)
@@ -132,11 +132,13 @@ async function captureSteam(salt: string): Promise<void> {
 
 export async function runCapture(): Promise<void> {
   const salt = randomBytes(16).toString('hex')
+  const humbleOnly = process.env.GIZMO_CAPTURE === 'humble'
   try {
     const humbleOk = await ensureSignedIn('humble')
-    const steamOk = await ensureSignedIn('steam')
+    const steamOk = humbleOnly ? false : await ensureSignedIn('steam')
     if (humbleOk) await step('humble', () => captureHumble(salt))
     else console.log('humble: not signed in, skipped')
+    if (humbleOnly) return
     if (steamOk) await step('steam', () => captureSteam(salt))
     else console.log('steam: not signed in, skipped')
   } finally {

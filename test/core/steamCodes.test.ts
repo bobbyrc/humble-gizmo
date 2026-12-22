@@ -5,6 +5,7 @@ import {
   CODE_LABELS,
   RATE_LIMITED,
   REVEAL_FAILED,
+  REVEAL_UNKNOWN,
   TERMINAL_CODES,
   isRetryableError,
   outcomeForCode,
@@ -16,6 +17,7 @@ describe('constants', () => {
     expect(RATE_LIMITED).toBe(53)
     expect(REVEAL_FAILED).toBe(-1)
     expect(BAD_FORMAT).toBe(-2)
+    expect(REVEAL_UNKNOWN).toBe(-3)
   })
 
   it('has the terminal codes', () => {
@@ -130,6 +132,10 @@ describe('isRetryableError', () => {
     }
   })
 
+  it('treats an unknown reveal as retryable, since it is not terminal', () => {
+    expect(isRetryableError(REVEAL_UNKNOWN)).toBe(true)
+  })
+
   it('treats other codes as retryable', () => {
     for (const code of [53, -1, 24, 15, 9]) {
       expect(isRetryableError(code)).toBe(true)
@@ -149,7 +155,8 @@ describe('CODE_LABELS', () => {
       50: 'wallet code',
       53: 'rate limited',
       [-1]: "couldn't reveal on Humble",
-      [-2]: 'not a Steam key'
+      [-2]: 'not a Steam key',
+      [-3]: "Humble's answer was lost, refresh to check"
     })
   })
 })

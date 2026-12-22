@@ -1,6 +1,13 @@
 import { isValidSteamKeyFormat } from './keys'
-import { BAD_FORMAT, RATE_LIMITED, REVEAL_FAILED, outcomeForCode } from './steamCodes'
+import {
+  BAD_FORMAT,
+  RATE_LIMITED,
+  REVEAL_FAILED,
+  REVEAL_UNKNOWN,
+  outcomeForCode
+} from './steamCodes'
 import { SessionExpiredError } from '../shared/errors'
+import { RevealUnknownError } from './revealUnknown'
 import type { HumbleKey, KeyRecord, RunEvent, RunSummary } from '../shared/types'
 
 export type Clock = {
@@ -83,7 +90,7 @@ export class RedeemRunner {
       store.upsert({
         id: key.id,
         name: key.name,
-        steamAppId: key.steamAppId,
+        steamAppId: store.get(key.id)?.steamAppId ?? null,
         revealedKey,
         outcome,
         resultCode,
@@ -123,7 +130,13 @@ export class RedeemRunner {
         let revealed = key.revealedKey ?? stored?.revealedKey ?? null
         if (!revealed) {
           onEvent({ type: 'revealing', id: key.id })
-          revealed = await this.deps.reveal(key)
+          try {
+            revealed = await this.deps.reveal(key)
+          } catch (err) {
+            // Humble may have revealed it: record the attempt and never ask again in this run.
+            if (err instanceof RevealUnknownError) await finishKey(key, null, REVEAL_UNKNOWN)
+            throw err
+          }
           if (revealed === null) {
             await finishKey(key, null, REVEAL_FAILED)
             continue

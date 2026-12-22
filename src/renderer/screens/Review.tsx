@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { gizmo } from '../gizmo'
 import { loadingLabel, useLibraryProgress } from '../libraryProgress'
 import { useNav } from '../nav'
-import { GROUP_LABELS } from '../../shared/copy'
+import { GROUP_LABELS, unpickedMonthsNote } from '../../shared/copy'
 import type { ReviewGroup, ReviewItem } from '../../shared/types'
 import { Banner, Button, Spinner, Stamp, Tabs } from '../components/ui'
 import { VirtualRows } from '../components/review/VirtualRows'
@@ -99,6 +99,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
   const [runError, setRunError] = useState<unknown>(null)
   const [starting, setStarting] = useState(false)
   const [failedOrders, setFailedOrders] = useState(0)
+  const [unpickedMonths, setUnpickedMonths] = useState(0)
   // null means the user has not resized: the CSS defaults (which vary with window width) apply.
   const [cols, setCols] = useState<Cols | null>(readStoredCols)
   const [narrow, setNarrow] = useState(isNarrow)
@@ -159,6 +160,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
       .then(async (summary) => {
         const result = await gizmo.buildReview()
         setFailedOrders(summary.failedOrders)
+        setUnpickedMonths(summary.unpickedMonths)
         setLastReview(result)
         setItems(result)
         setTicks(Object.fromEntries(result.map((i) => [i.key.id, i.ticked])))
@@ -291,6 +293,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
       {failedOrders > 0 && (
         <Banner tone="warn">{`Couldn't load ${failedOrders} ${failedOrders === 1 ? 'order' : 'orders'} — try again later`}</Banner>
       )}
+      {unpickedMonths > 0 && <Banner tone="warn">{unpickedMonthsNote(unpickedMonths)}</Banner>}
       {runError !== null && <ErrorBanner error={runError} onRetry={redeem} />}
       {items.length === 0 && (
         <div className="sheet review-sheet-empty">

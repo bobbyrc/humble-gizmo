@@ -79,7 +79,7 @@ describe('SignIn', () => {
   })
 
   it('shows the count and the failed-orders warning, then goes to review', async () => {
-    const summary = { keys: 5, steamKeys: 3, failedOrders: 2 }
+    const summary = { keys: 5, steamKeys: 3, failedOrders: 2, unpickedMonths: 0 }
     mockGizmo({ loadLibrary: vi.fn(async () => summary) })
     renderSignIn()
     expect(await screen.findByText('Found 3 Steam keys')).toBeTruthy()
@@ -107,7 +107,14 @@ describe('SignIn', () => {
   })
 
   it('shows no warning when no orders failed', async () => {
-    mockGizmo({ loadLibrary: vi.fn(async () => ({ keys: 1, steamKeys: 1, failedOrders: 0 })) })
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 1,
+        steamKeys: 1,
+        failedOrders: 0,
+        unpickedMonths: 0
+      }))
+    })
     renderSignIn()
     expect(await screen.findByText('Found 1 Steam key')).toBeTruthy()
     expect(screen.queryByText(/Couldn't load/)).toBeNull()
@@ -130,7 +137,7 @@ describe('SignIn', () => {
     const loadLibrary = vi
       .fn()
       .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValue({ keys: 0, steamKeys: 0, failedOrders: 0 })
+      .mockResolvedValue({ keys: 0, steamKeys: 0, failedOrders: 0, unpickedMonths: 0 })
     mockGizmo({ loadLibrary })
     renderSignIn()
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
@@ -142,7 +149,7 @@ describe('SignIn', () => {
     return vi
       .fn<() => Promise<LibrarySummary>>()
       .mockRejectedValueOnce(bridgeError('SessionExpiredError', 'steam'))
-      .mockResolvedValue({ keys: 1, steamKeys: 1, failedOrders: 0 })
+      .mockResolvedValue({ keys: 1, steamKeys: 1, failedOrders: 0, unpickedMonths: 0 })
   }
 
   it('reloads after the card Sign in following a session-expired failure', async () => {
@@ -181,7 +188,14 @@ describe('SignIn', () => {
   })
 
   it('hands nothing to Review when unmounted before the timer fires', async () => {
-    mockGizmo({ loadLibrary: vi.fn(async () => ({ keys: 1, steamKeys: 1, failedOrders: 0 })) })
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 1,
+        steamKeys: 1,
+        failedOrders: 0,
+        unpickedMonths: 0
+      }))
+    })
     renderSignIn()
     await screen.findByText('Found 1 Steam key')
     cleanup()

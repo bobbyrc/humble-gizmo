@@ -3,6 +3,9 @@ import path from 'node:path'
 import type { KeyRecord } from '../../shared/types'
 import { readJson, writeJsonAtomic } from './atomicJson'
 import { plaintextCodec, type SecretCodec } from './codec'
+import { applyHistoryMoves } from '../../core/migrateHistory'
+
+const BACKUP_NAME = 'keys.before-relaunch.json'
 
 type StoredRecord = Omit<KeyRecord, 'revealedKey'> & { revealedKey: string | null }
 type KeysFile = { version: 1; encrypted: boolean; records: Record<string, StoredRecord> }
@@ -47,15 +50,39 @@ export class KeyStore {
 
   /** Updates memory now; resolves once a write containing this change has reached disk. */
   upsert(r: KeyRecord): Promise<void> {
-    this.records.set(r.id, r)
+    // A null key text never erases one already saved: that key may be used up on Humble.
+    this.records.set(r.id, {
+      ...r,
+      revealedKey: r.revealedKey ?? this.records.get(r.id)?.revealedKey ?? null
+    })
     return this.enqueue(() => writeJsonAtomic(this.file, this.snapshot()))
+  }
+
+  /** Moves records to new ids. Before the first move, keeps a copy of keys.json so the change can be undone. */
+  rekey(moves: Map<string, string>): Promise<void> {
+    if (moves.size === 0) return Promise.resolve()
+    return this.enqueue(async () => {
+      const backup = path.join(path.dirname(this.file), BACKUP_NAME)
+      if (!(await exists(backup)) && (await exists(this.file))) {
+        // Copy then rename, so a crash cannot leave a partial file that looks like a complete backup.
+        await fs.copyFile(this.file, `${backup}.tmp`)
+        await fs.rename(`${backup}.tmp`, backup)
+      }
+      const next = applyHistoryMoves(this.records, moves)
+      this.records.clear()
+      for (const [id, r] of next) this.records.set(id, r)
+      await writeJsonAtomic(this.file, this.snapshot())
+    })
   }
 
   async deleteAll(): Promise<void> {
     this.records.clear()
     await this.enqueue(async () => {
+      const backup = path.join(path.dirname(this.file), BACKUP_NAME)
       await fs.rm(this.file, { force: true })
       await fs.rm(`${this.file}.tmp`, { force: true })
+      await fs.rm(backup, { force: true })
+      await fs.rm(`${backup}.tmp`, { force: true })
     })
   }
 
@@ -76,4 +103,11 @@ export class KeyStore {
     this.chain = result.catch(() => undefined) // one failed write must not wedge later ones
     return result
   }
+}
+
+async function exists(file: string): Promise<boolean> {
+  return fs.access(file).then(
+    () => true,
+    () => false
+  )
 }

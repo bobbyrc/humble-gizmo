@@ -6,14 +6,12 @@ let seq = 0
 function makeKey(name: string, over: Partial<HumbleKey> = {}): HumbleKey {
   const n = seq++
   return {
-    id: `g:${n}:m`,
-    gamekey: 'g',
-    keyindex: n,
+    id: `k-${n}`,
+    libraryPath: '/home/library/x',
     machineName: `m${n}`,
     name,
     keyTypeName: 'steam',
     isSteam: true,
-    steamAppId: null,
     revealedKey: 'AAAAA-BBBBB-CCCCC',
     isGift: false,
     isExpired: false,
@@ -21,13 +19,13 @@ function makeKey(name: string, over: Partial<HumbleKey> = {}): HumbleKey {
   }
 }
 function ownedOf(...entries: [number, string][]): OwnedData {
-  return { ids: new Set(entries.map(([id]) => id)), names: new Map(entries) }
+  return { names: new Map(entries) }
 }
 function rec(key: HumbleKey, outcome: Outcome, resultCode: number | null): KeyRecord {
   return {
     id: key.id,
     name: key.name,
-    steamAppId: key.steamAppId,
+    steamAppId: null,
     revealedKey: key.revealedKey,
     outcome,
     resultCode,
@@ -84,7 +82,7 @@ describe('buildReviewList', () => {
   })
 
   it('rule 3: pending record is will_redeem and ticked even if now owned', () => {
-    const a = makeKey('Alpha', { steamAppId: 5 })
+    const a = makeKey('Alpha')
     const [i] = buildReviewList(
       [a],
       ownedOf([5, 'Alpha']),
@@ -93,8 +91,8 @@ describe('buildReviewList', () => {
     expect(i).toMatchObject({ group: 'will_redeem', ticked: true, tickable: true })
   })
 
-  it('rule 4: owned by app id', () => {
-    const a = makeKey('Alpha', { steamAppId: 5 })
+  it('rule 4: owned by exact name', () => {
+    const a = makeKey('Alpha')
     const [i] = buildReviewList([a], ownedOf([5, 'Alpha']), noRecords)
     expect(i).toMatchObject({ group: 'owned', ticked: false, tickable: true })
   })
@@ -108,22 +106,10 @@ describe('buildReviewList', () => {
   })
 
   it('rule 4: not owned is will_redeem, ticked', () => {
-    const a = makeKey('Alpha', { steamAppId: 1 })
+    const a = makeKey('Alpha')
     const [i] = buildReviewList([a], none, noRecords)
     expect(i).toMatchObject({ group: 'will_redeem', ticked: true, tickable: true })
     expect(i.reasons).toEqual([])
-  })
-
-  it('rule 5: duplicates by app id keep the first, untick the rest', () => {
-    const a = makeKey('Alpha', { steamAppId: 9 })
-    const b = makeKey('Different Name', { steamAppId: 9 })
-    const out = buildReviewList([a, b], none, noRecords)
-    const ia = out.find((i) => i.key.id === a.id)!
-    const ib = out.find((i) => i.key.id === b.id)!
-    expect(ia).toMatchObject({ ticked: true, tickable: true })
-    expect(ia.reasons).not.toContain('duplicate')
-    expect(ib).toMatchObject({ group: 'will_redeem', ticked: false, tickable: true })
-    expect(ib.reasons).toContain('duplicate')
   })
 
   it('rule 5: duplicates by normalized title', () => {
@@ -135,8 +121,8 @@ describe('buildReviewList', () => {
   })
 
   it('rule 5: unrevealed first, revealed second keeps the revealed one ticked', () => {
-    const a = makeKey('Alpha', { steamAppId: 9, revealedKey: null })
-    const b = makeKey('Alpha', { steamAppId: 9 })
+    const a = makeKey('Alpha', { revealedKey: null })
+    const b = makeKey('Alpha')
     const out = buildReviewList([a, b], none, noRecords)
     const ia = out.find((i) => i.key.id === a.id)!
     const ib = out.find((i) => i.key.id === b.id)!
@@ -146,8 +132,8 @@ describe('buildReviewList', () => {
   })
 
   it('rule 5: a pending record counts in duplicate detection', () => {
-    const a = makeKey('Alpha', { steamAppId: 9 })
-    const b = makeKey('Alpha', { steamAppId: 9 })
+    const a = makeKey('Alpha')
+    const b = makeKey('Alpha')
     const out = buildReviewList([a, b], none, new Map([[a.id, rec(a, 'pending', null)]]))
     expect(out.filter((i) => i.ticked)).toHaveLength(1)
   })
@@ -162,14 +148,6 @@ describe('buildReviewList', () => {
     expect(out.every((i) => i.ticked && !i.reasons.includes('duplicate'))).toBe(true)
   })
 
-  it('rule 5: empty-token titles with the same app id are still deduped by id', () => {
-    const a = makeKey('ゲーム', { steamAppId: 3 })
-    const b = makeKey('ゴルフ', { steamAppId: 3 })
-    const out = buildReviewList([a, b], none, noRecords)
-    expect(out.filter((i) => i.ticked)).toHaveLength(1)
-    expect(out.filter((i) => i.reasons.includes('duplicate'))).toHaveLength(1)
-  })
-
   it('rule 6: unrevealed reason', () => {
     const a = makeKey('Alpha', { revealedKey: null })
     const [i] = buildReviewList([a], none, noRecords)
@@ -178,7 +156,7 @@ describe('buildReviewList', () => {
 
   it('rule 7: orders by group then name', () => {
     const redeemed = makeKey('Aaa')
-    const owned = makeKey('Bbb', { steamAppId: 1 })
+    const owned = makeKey('Bbb')
     const w2 = makeKey('Zzz')
     const w1 = makeKey('Mmm')
     const out = buildReviewList(
@@ -238,9 +216,7 @@ describe('buildReviewList', () => {
       ' ' +
       Math.floor(rand() * 100000)
     const ownedEntries: [number, string][] = Array.from({ length: 3000 }, (_, i) => [i + 1, name()])
-    const keys = Array.from({ length: 3000 }, (_, i) =>
-      makeKey(name(), { steamAppId: rand() < 0.3 ? (i % 4000) + 1 : null })
-    )
+    const keys = Array.from({ length: 3000 }, () => makeKey(name()))
     const owned = ownedOf(...ownedEntries)
     const t0 = performance.now()
     const out = buildReviewList(keys, owned, noRecords)
@@ -252,19 +228,65 @@ describe('buildReviewList', () => {
 
 describe('export-pending records', () => {
   it('are ignored: an owned key stays owned and unticked', () => {
-    const k = makeKey('Owned Game', { steamAppId: 7 })
+    const k = makeKey('Owned Game')
     const exportPending = { ...rec(k, 'pending', null), runId: EXPORT_RUN_ID }
     const items = buildReviewList([k], ownedOf([7, 'Owned Game']), new Map([[k.id, exportPending]]))
     expect(items[0]).toMatchObject({ group: 'owned', ticked: false })
   })
 
   it('a pending record from a real run still means will_redeem', () => {
-    const k = makeKey('Owned Game 2', { steamAppId: 8 })
+    const k = makeKey('Owned Game 2')
     const items = buildReviewList(
       [k],
       ownedOf([8, 'Owned Game 2']),
       new Map([[k.id, rec(k, 'pending', null)]])
     )
     expect(items[0]).toMatchObject({ group: 'will_redeem', ticked: true })
+  })
+})
+
+describe('given-away and expired keys', () => {
+  const unrevealed = (over: Partial<HumbleKey>): HumbleKey =>
+    makeKey('Alpha', { revealedKey: null, ...over })
+
+  it('leaves out an unrevealed gift key', () => {
+    expect(buildReviewList([unrevealed({ isGift: true })], none, noRecords)).toEqual([])
+  })
+
+  it('leaves out an unrevealed expired key', () => {
+    expect(buildReviewList([unrevealed({ isExpired: true })], none, noRecords)).toEqual([])
+  })
+
+  it('leaves out a gift key whose record has no key text, whatever its outcome', () => {
+    const gift = unrevealed({ isGift: true })
+    for (const outcome of ['error', 'redeemed', 'pending'] as const) {
+      const record = { ...rec(gift, outcome, 53), revealedKey: null }
+      expect(buildReviewList([gift], none, new Map([[gift.id, record]]))).toEqual([])
+    }
+  })
+
+  it('keeps a gift key whose key text is on the key, treated as revealed', () => {
+    const [i] = buildReviewList(
+      [makeKey('Alpha', { isGift: true, revealedKey: 'AAAAA-BBBBB-CCCCC' })],
+      none,
+      noRecords
+    )
+    expect(i).toMatchObject({ group: 'will_redeem', ticked: true, tickable: true })
+  })
+
+  it('keeps an expired key whose key text is only in the record', () => {
+    const expired = unrevealed({ isExpired: true })
+    const pending = { ...rec(expired, 'pending', null), revealedKey: 'AAAAA-BBBBB-CCCCC' }
+    const [i] = buildReviewList([expired], none, new Map([[expired.id, pending]]))
+    expect(i).toMatchObject({ group: 'will_redeem', ticked: true, tickable: true })
+  })
+
+  it('a left-out key takes no part in duplicate marking', () => {
+    const gift = unrevealed({ isGift: true })
+    const kept = makeKey('Alpha')
+    const out = buildReviewList([gift, kept], none, noRecords)
+    expect(out.map((i) => i.key.id)).toEqual([kept.id])
+    expect(out[0]).toMatchObject({ ticked: true })
+    expect(out[0].reasons).not.toContain('duplicate')
   })
 })

@@ -7,6 +7,7 @@ export type TitleIndex = {
   readonly [titleIndexBrand]: true
   entries: Entry[]
   byToken: Map<string, number[]> // token -> indexes into entries
+  blank: Map<string, string> // names with no tokens (e.g. CJK): trimmed lowercase -> name
 }
 
 const ROMAN = new Set(['ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'])
@@ -14,9 +15,13 @@ const ROMAN = new Set(['ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'])
 export function buildTitleIndex(owned: OwnedData): TitleIndex {
   const entries: Entry[] = []
   const byToken = new Map<string, number[]>()
+  const blank = new Map<string, string>()
   for (const name of owned.names.values()) {
     const tokens = normalizeTitle(name)
-    if (tokens.length === 0) continue
+    if (tokens.length === 0) {
+      blank.set(name.trim().toLowerCase(), name)
+      continue
+    }
     const set = new Set(tokens)
     const i = entries.push({ name, tokens, set, lossy: normalizationDroppedLetters(name) }) - 1
     for (const t of set) {
@@ -25,7 +30,7 @@ export function buildTitleIndex(owned: OwnedData): TitleIndex {
       else byToken.set(t, [i])
     }
   }
-  return { entries, byToken } as TitleIndex
+  return { entries, byToken, blank } as TitleIndex
 }
 
 function isExtraBenign(extra: string[]): boolean {
@@ -34,12 +39,16 @@ function isExtraBenign(extra: string[]): boolean {
 
 export function classifyOwnershipIndexed(
   key: HumbleKey,
-  owned: OwnedData,
   index: TitleIndex
 ): { ownership: Ownership; matchedName?: string } {
-  if (key.steamAppId !== null && owned.ids.has(key.steamAppId)) return { ownership: 'owned' }
   const tokens = normalizeTitle(key.name)
-  if (tokens.length === 0) return { ownership: 'not_owned' }
+  if (tokens.length === 0) {
+    // Letters were dropped, so an identical name is a guess, never owned.
+    const same = index.blank.get(key.name.trim().toLowerCase())
+    return same === undefined
+      ? { ownership: 'not_owned' }
+      : { ownership: 'maybe', matchedName: same }
+  }
   const keySet = new Set(tokens)
 
   const candidates = new Set<number>()
@@ -76,7 +85,7 @@ export function classifyOwnershipIndexed(
   }
 
   if (exact) {
-    return key.steamAppId !== null && !exact.lossy && !normalizationDroppedLetters(key.name)
+    return !exact.lossy && !normalizationDroppedLetters(key.name)
       ? { ownership: 'owned', matchedName: exact.name }
       : { ownership: 'maybe', matchedName: exact.name }
   }
@@ -88,5 +97,5 @@ export function classifyOwnership(
   key: HumbleKey,
   owned: OwnedData
 ): { ownership: Ownership; matchedName?: string } {
-  return classifyOwnershipIndexed(key, owned, buildTitleIndex(owned))
+  return classifyOwnershipIndexed(key, buildTitleIndex(owned))
 }

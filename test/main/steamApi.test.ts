@@ -32,6 +32,9 @@ class FakeHttp implements HttpClient {
     this.calls.push(call)
     return this.handler(call)
   }
+  async post(): Promise<Res> {
+    throw new Error('post is not used')
+  }
   async getCookie(_url: string, name: string): Promise<string | undefined> {
     return this.cookies[name]
   }
@@ -39,6 +42,8 @@ class FakeHttp implements HttpClient {
 
 const ok = (body: unknown): Res => ({ status: 200, body: JSON.stringify(body) })
 const names = (m: [number, string][]): OwnedNamesSource => ({ fetch: async () => new Map(m) })
+const ownedList = (games: { appid: number; name?: string }[], gameCount = games.length): Res =>
+  ok({ response: { game_count: gameCount, games } })
 const failing = (e: unknown): OwnedNamesSource => ({
   fetch: async () => {
     throw e
@@ -79,8 +84,8 @@ describe('SteamApi expired login token', () => {
   const expired = loginCookie(Date.now() / 1000 - 60)
   const fresh = loginCookie(Date.now() / 1000 + 3600)
 
-  it('refreshes the session and then reads userdata', async () => {
-    const http = new FakeHttp(() => ok({ rgOwnedApps: [7] }))
+  it('refreshes the session and then reads the names', async () => {
+    const http = new FakeHttp(() => ok({ success: 1 }))
     http.cookies.steamLoginSecure = expired
     let refreshes = 0
     const refresh = async (): Promise<boolean> => {
@@ -88,22 +93,27 @@ describe('SteamApi expired login token', () => {
       http.cookies.steamLoginSecure = fresh
       return true
     }
-    const owned = await new SteamApi(http, names([]), refresh).getOwned()
+    const owned = await new SteamApi(http, names([[7, 'Seven']]), refresh).getOwned()
     expect(refreshes).toBe(1)
-    expect([...owned.ids]).toEqual([7])
+    expect(owned.names.get(7)).toBe('Seven')
   })
 
-  it('is session expired without a request when the refresh fails', async () => {
-    const http = new FakeHttp(() => ok({ rgOwnedApps: [] }))
+  it('is session expired without a names request when the refresh fails', async () => {
+    const http = new FakeHttp(() => ok({ success: 1 }))
     http.cookies.steamLoginSecure = expired
-    const api = new SteamApi(http, names([]), async () => false)
+    let fetched = 0
+    const counting: OwnedNamesSource = {
+      fetch: async () => (fetched++, new Map())
+    }
+    const api = new SteamApi(http, counting, async () => false)
     await expect(api.getOwned()).rejects.toBeInstanceOf(SessionExpiredError)
     await expect(api.registerKey('K')).rejects.toBeInstanceOf(SessionExpiredError)
     expect(http.calls).toHaveLength(0)
+    expect(fetched).toBe(0)
   })
 
   it('is session expired when the refresh reports success but the token is still old', async () => {
-    const http = new FakeHttp(() => ok({ rgOwnedApps: [] }))
+    const http = new FakeHttp(() => ok({ success: 1 }))
     http.cookies.steamLoginSecure = expired
     const api = new SteamApi(http, names([]), async () => true)
     await expect(api.getOwned()).rejects.toBeInstanceOf(SessionExpiredError)
@@ -121,66 +131,28 @@ describe('SteamApi expired login token', () => {
 })
 
 describe('SteamApi.getOwned', () => {
-  const userdata = (body: unknown) => () => ok(body)
-
-  it('merges apps and packages', async () => {
-    const http = new FakeHttp(userdata({ rgOwnedApps: [1, 2], rgOwnedPackages: [2, 3] }))
-    const api = new SteamApi(http, names([[1, 'One']]))
-    const owned = await api.getOwned()
-    expect([...owned.ids].sort()).toEqual([1, 2, 3])
-    expect(owned.names.get(1)).toBe('One')
-    expect(http.calls[0].url).toBe(`${STORE}/dynamicstore/userdata/`)
+  it('returns the names from the names source', async () => {
+    const owned = await new SteamApi(new FakeHttp(() => ok({})), names([[1, 'One']])).getOwned()
+    expect(owned).toEqual({ names: new Map([[1, 'One']]) })
   })
 
-  it('returns empty names but keeps ids when the names source throws', async () => {
-    const api = new SteamApi(new FakeHttp(userdata({ rgOwnedApps: [5] })), failing(new Error('x')))
-    const owned = await api.getOwned()
-    expect(owned.names.size).toBe(0)
-    expect(owned.ids.has(5)).toBe(true)
-  })
-
-  it('accepts an explicitly empty rgOwnedApps', async () => {
-    const api = new SteamApi(new FakeHttp(userdata({ rgOwnedApps: [] })), names([]))
-    expect((await api.getOwned()).ids.size).toBe(0)
-  })
-
-  it('throws ServiceChangedError when rgOwnedApps is missing and nothing is owned', async () => {
-    const api = new SteamApi(new FakeHttp(userdata({})), names([]))
+  it('rejects when the names source rejects, so nothing reads as unowned', async () => {
+    const api = new SteamApi(
+      new FakeHttp(() => ok({})),
+      failing(new ServiceChangedError('steam', 'owned games'))
+    )
     await expect(api.getOwned()).rejects.toBeInstanceOf(ServiceChangedError)
-  })
-
-  it('throws a plain Error (not session expired) on HTTP 500', async () => {
-    const api = new SteamApi(new FakeHttp(() => ({ status: 500, body: '' })), names([]))
-    const err = await api.getOwned().catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(Error)
-    expect(err).not.toBeInstanceOf(SessionExpiredError)
-    expect(err).not.toBeInstanceOf(ServiceChangedError)
   })
 
   it('without a login cookie it is session expired and makes no request', async () => {
     for (const v of [undefined, 'garbage']) {
-      const http = new FakeHttp(userdata({ rgOwnedApps: [] }))
+      const http = new FakeHttp(() => ok({}))
       http.cookies.steamLoginSecure = v
       await expect(new SteamApi(http, names([])).getOwned()).rejects.toBeInstanceOf(
         SessionExpiredError
       )
       expect(http.calls).toHaveLength(0)
     }
-  })
-
-  it('rgOwnedPackages without an rgOwnedApps array is ServiceChangedError', async () => {
-    const api = new SteamApi(new FakeHttp(userdata({ rgOwnedPackages: [1] })), names([]))
-    await expect(api.getOwned()).rejects.toBeInstanceOf(ServiceChangedError)
-  })
-
-  it('throws ServiceChangedError on non-JSON', async () => {
-    const api = new SteamApi(new FakeHttp(() => ({ status: 200, body: '<html>' })), names([]))
-    await expect(api.getOwned()).rejects.toBeInstanceOf(ServiceChangedError)
-  })
-
-  it.each([0, 302, 401, 403])('status %i means session expired', async (status) => {
-    const api = new SteamApi(new FakeHttp(() => ({ status, body: '' })), names([]))
-    await expect(api.getOwned()).rejects.toBeInstanceOf(SessionExpiredError)
   })
 })
 
@@ -230,10 +202,16 @@ describe('WebTokenOwnedNames', () => {
     const http = new FakeHttp((c) =>
       c.url.includes('ajaxgetasyncconfig')
         ? ok({ data: { webapi_token: 'tok' } })
-        : ok({ response: { games: [{ appid: 10, name: 'Ten' }, { appid: 11 }] } })
+        : ownedList([
+            { appid: 10, name: 'Ten' },
+            { appid: 11, name: 'Eleven' }
+          ])
     )
     const result = await new WebTokenOwnedNames(http).fetch()
-    expect([...result]).toEqual([[10, 'Ten']])
+    expect([...result]).toEqual([
+      [10, 'Ten'],
+      [11, 'Eleven']
+    ])
     const u = new URL(http.calls[1].url)
     expect(u.origin + u.pathname).toBe(
       'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/'
@@ -242,6 +220,37 @@ describe('WebTokenOwnedNames', () => {
     expect(u.searchParams.get('steamid')).toBe(ID)
     expect(u.searchParams.get('include_appinfo')).toBe('1')
     expect(u.searchParams.get('include_played_free_games')).toBe('1')
+    expect(u.searchParams.get('skip_unvetted_apps')).toBe('false')
+  })
+
+  it('rejects a bad list: failed, empty, short, or mostly nameless', async () => {
+    const twenty = (named: number): { appid: number; name?: string }[] =>
+      Array.from({ length: 20 }, (_, i) => ({ appid: i, name: i < named ? `G${i}` : undefined }))
+    const cases: [string, () => Res][] = [
+      ['HTTP 500', () => ({ status: 500, body: '' })],
+      ['no game_count', () => ok({ response: { games: [{ appid: 1, name: 'A' }] } })],
+      ['empty', () => ownedList([], 0)],
+      ['short', () => ownedList([{ appid: 1, name: 'A' }], 2)],
+      ['mostly nameless', () => ownedList([{ appid: 1, name: 'A' }, { appid: 2 }], 2)],
+      ['over 5% nameless', () => ownedList(twenty(18), 20)]
+    ]
+    for (const [, body] of cases) {
+      const http = new FakeHttp((c) =>
+        c.url.includes('ajaxgetasyncconfig') ? ok({ data: { webapi_token: 't' } }) : body()
+      )
+      await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(Error)
+    }
+  })
+
+  it('accepts a full list with up to 5% nameless games', async () => {
+    const games = Array.from({ length: 20 }, (_, i) => ({
+      appid: i,
+      name: i === 0 ? undefined : `G${i}`
+    }))
+    const http = new FakeHttp((c) =>
+      c.url.includes('ajaxgetasyncconfig') ? ok({ data: { webapi_token: 't' } }) : ownedList(games)
+    )
+    expect((await new WebTokenOwnedNames(http).fetch()).size).toBe(19)
   })
 
   it('throws ServiceChangedError without leaking the token when the config lacks it', async () => {
@@ -271,7 +280,7 @@ describe('createOwnedNamesSource', () => {
     const http = new FakeHttp((c) =>
       c.url.includes('ajaxgetasyncconfig')
         ? ok({ data: { webapi_token: 'tok' } })
-        : ok({ response: { games: [{ appid: 1, name: 'A' }] } })
+        : ownedList([{ appid: 1, name: 'A' }])
     )
     const result = await createOwnedNamesSource(http).fetch()
     expect(result.get(1)).toBe('A')

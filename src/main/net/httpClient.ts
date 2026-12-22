@@ -1,7 +1,12 @@
 import { isAllowedUrl, type AllowlistOpts } from './allowlist'
 
 export interface HttpClient {
-  get(url: string): Promise<{ status: number; body: string }>
+  get(url: string, headers?: Record<string, string>): Promise<{ status: number; body: string }>
+  post(
+    url: string,
+    body: string | FormData,
+    headers: Record<string, string>
+  ): Promise<{ status: number; body: string }>
   postForm(
     url: string,
     form: [string, string][],

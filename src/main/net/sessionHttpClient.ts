@@ -6,6 +6,13 @@ export type FetchingSession = {
   fetch(url: string, init: Record<string, unknown>): Promise<Response>
 }
 
+type FetchInit = {
+  method: string
+  headers?: Record<string, string>
+  body?: string | FormData
+  signal?: AbortSignal
+}
+
 /**
  * Electron 44 rejects ("Redirect was cancelled") instead of returning a 3xx when
  * redirect is 'manual'. Both that and an opaque redirect mean a 302 with no body.
@@ -13,7 +20,7 @@ export type FetchingSession = {
 export async function fetchManual(
   ses: FetchingSession,
   url: string,
-  init: { method: string; headers?: Record<string, string>; body?: string }
+  init: FetchInit
 ): Promise<{ status: number; body: string }> {
   let res: Response
   try {
@@ -39,17 +46,28 @@ export class SessionHttpClient implements HttpClient {
     return session.fromPartition(this.partition)
   }
 
-  private async send(
-    url: string,
-    init: { method: string; headers?: Record<string, string>; body?: string }
-  ): Promise<{ status: number; body: string }> {
+  private async send(url: string, init: FetchInit): Promise<{ status: number; body: string }> {
     requireAllowed(url)
     const ses = await this.session()
     return fetchManual(ses, url, init)
   }
 
-  get(url: string): Promise<{ status: number; body: string }> {
-    return this.send(url, { method: 'GET' })
+  get(url: string, headers?: Record<string, string>): Promise<{ status: number; body: string }> {
+    return this.send(url, { method: 'GET', headers })
+  }
+
+  /** A reveal that never answers ends after 60 seconds, so the caller can treat it as unknown. */
+  post(
+    url: string,
+    body: string | FormData,
+    headers: Record<string, string>
+  ): Promise<{ status: number; body: string }> {
+    return this.send(url, {
+      method: 'POST',
+      headers,
+      body,
+      signal: AbortSignal.timeout(60_000)
+    })
   }
 
   postForm(

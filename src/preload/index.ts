@@ -37,8 +37,6 @@ const api: GizmoApi = {
       ipcRenderer.removeListener('gizmo:library-progress', listener)
     }
   },
-  listChoiceMonths: call('listChoiceMonths'),
-  claimChoices: call('claimChoices'),
   openExternal: call('openExternal'),
   history: call('history'),
   exportCsv: call('exportCsv'),

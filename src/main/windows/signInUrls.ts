@@ -6,12 +6,12 @@ export const PARTITIONS: Record<Service, string> = {
 }
 
 export const SIGN_IN_URLS: Record<Service, string> = {
-  humble: 'https://www.humblebundle.com/login?goto=/home/library',
+  humble: 'https://www.humblebundle.com/home/purchases',
   steam: 'https://store.steampowered.com/login/?redir=account%2Fregisterkey'
 }
 
 export const STATUS_URLS: Record<Service, string> = {
-  humble: 'https://www.humblebundle.com/home/library',
+  humble: 'https://www.humblebundle.com/api/auth/session-status',
   steam: 'https://store.steampowered.com/account/registerkey'
 }
 
@@ -26,13 +26,18 @@ function parseHttps(url: string): URL | null {
   }
 }
 
-/** True once the window has reached the service's status page (past the login form). */
+/**
+ * True once the window has reached the service's status page (past the login form). For Humble
+ * this is only a hint: its library page answers 200 when signed out, so the session is checked.
+ */
 export function isSignInSuccessUrl(service: Service, url: string): boolean {
   const parsed = parseHttps(url)
+  if (parsed === null) return false
+  if (service === 'humble') {
+    return parsed.hostname === 'www.humblebundle.com' && parsed.pathname.startsWith('/home/')
+  }
   const status = new URL(STATUS_URLS[service])
-  return (
-    parsed !== null && parsed.hostname === status.hostname && parsed.pathname === status.pathname
-  )
+  return parsed.hostname === status.hostname && parsed.pathname === status.pathname
 }
 
 /** True for https URLs on Humble or Steam hosts (exact domain or a subdomain). */

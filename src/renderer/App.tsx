@@ -199,7 +199,9 @@ function App(): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([gizmo.getSettings(), gizmo.status()]).then(
+    // A failed check opens the sign-in screen, which repeats it and shows its own Retry.
+    const status = gizmo.status().catch((): Status => ({ humble: false, steam: false }))
+    Promise.all([gizmo.getSettings(), status]).then(
       ([settings, status]) => {
         if (!cancelled) setLoaded({ settings, status })
       },

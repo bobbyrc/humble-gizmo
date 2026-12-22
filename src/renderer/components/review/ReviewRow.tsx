@@ -12,7 +12,7 @@ export function ReviewRow({
   onToggle: (checked: boolean) => void
 }): React.JSX.Element {
   const { reasons, key } = item
-  const from = [key.bundle, key.purchased?.slice(0, 4)].filter(Boolean).join(' · ') || '—'
+  const from = key.bundle || '—'
   // The row is a grid; the Checkbox wrapper is display: contents so input and label take columns 1-2.
   return (
     <>

@@ -17,3 +17,7 @@ export const GROUP_LABELS = {
   will_redeem: 'Will redeem', maybe_owned: 'Maybe owned', owned: 'Owned',
   failed_before: 'Failed', done_before: 'Done',
 } as const;
+export const unpickedMonthsNote = (n: number) =>
+  n === 1
+    ? '1 Humble Choice month has games left to pick. Choose them on the Humble website, then press Refresh.'
+    : `${n} Humble Choice months have games left to pick. Choose them on the Humble website, then press Refresh.`;

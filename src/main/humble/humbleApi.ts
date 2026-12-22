@@ -1,25 +1,43 @@
-import { z } from 'zod'
-import { buildChoiceMonth, parseMonthPage, type ChoiceOrder } from '../../core/choice'
+import { RevealUnknownError } from '../../core/revealUnknown'
 import { ServiceChangedError, SessionExpiredError } from '../../shared/errors'
-import type { ChoiceMonth, HumbleKey } from '../../shared/types'
+import type { HumbleKey } from '../../shared/types'
 import type { HttpClient } from '../net/httpClient'
+import { actionResult, scriptPaths, serverActions } from './flight'
+import {
+  findPageKey,
+  parseGroupPage,
+  parseListPage,
+  type LibraryRow,
+  type ListPage
+} from './libraryData'
 
 const ORIGIN = 'https://www.humblebundle.com'
-const POST_HEADERS = {
-  'Content-Type': 'application/x-www-form-urlencoded',
-  Accept: 'application/json, text/javascript, */*; q=0.01'
-}
-
-const orderListSchema = z.array(z.object({ gamekey: z.string() }).passthrough())
-const orderSchema = z.object({}).passthrough()
-const redeemSchema = z
-  .object({
-    success: z.boolean(),
-    key: z.string().optional(),
-    error_msg: z.string().optional()
-  })
-  .passthrough()
-const chooseSchema = z.object({ success: z.boolean() }).passthrough()
+const LIBRARY_PATH = '/home/library'
+// These two names are the only server actions this class may ever send.
+const LIST_ACTION = 'filterUserLibrary'
+const REVEAL_ACTION = 'redeemEntitlementAction'
+type ActionName = typeof LIST_ACTION | typeof REVEAL_ACTION
+const PAGE_CONCURRENCY = 4
+const SCRIPT_CONCURRENCY = 8
+const READ_ATTEMPTS = 3
+const ACTION_NOT_FOUND = 'Server action not found.'
+const REVEAL_PATH = /^\/home\/library\/(group\/)?[0-9a-f-]{36}$/
+const KEY_ID = /^[0-9a-f-]{36}$/
+// Humble's refusals that grant nothing. Any other error kind may mean the key was revealed.
+const KNOWN_REFUSALS = [
+  'already_owned',
+  'already_owned_on_provider',
+  'region_blocked',
+  'account_not_linked',
+  'selection_already_made',
+  'out_of_stock',
+  'out_of_stock_notified',
+  'sold_out',
+  'expired',
+  'base_game_required',
+  'age_requirement_not_met',
+  'not_available_yet'
+]
 
 type Res = { status: number; body: string }
 
@@ -28,60 +46,22 @@ export interface HumbleApiOptions {
   sleep?: (ms: number) => Promise<void>
 }
 
-/** The choice page redirected: Humble will not open this month, but the session may be fine. */
-export class ChoicePageRedirectError extends Error {
-  constructor() {
-    super('choice page redirected')
-    this.name = 'ChoicePageRedirectError'
-  }
-}
+export type Library = { keys: HumbleKey[]; unpickedMonths: number; failedOrders: number }
 
 const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-function isLoginPage(body: string): boolean {
-  return body.includes('<form') && body.includes('/processlogin')
-}
+const isActionNotFound = (res: Res): boolean =>
+  res.status === 404 && res.body.trim() === ACTION_NOT_FOUND
 
-/** Throws SessionExpiredError for redirects, 401/403 and the login page. */
-function checkSession(res: Res): void {
-  if (
-    res.status === 0 ||
-    (res.status >= 300 && res.status < 400) ||
-    res.status === 401 ||
-    res.status === 403
-  ) {
-    throw new SessionExpiredError('humble')
-  }
-  if (isLoginPage(res.body)) throw new SessionExpiredError('humble')
-}
+const isRedirect = (res: Res): boolean => res.status >= 300 && res.status < 400
 
-function checkOk(res: Res, endpoint: string): void {
-  checkSession(res)
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error(`humble ${endpoint} returned HTTP ${res.status}`)
-  }
-}
+const isBlocked = (e: unknown): boolean =>
+  e instanceof Error && e.message.startsWith('blocked host')
 
-/** Errors that retrying cannot fix: expired session, or a host the allowlist blocks. */
+/** Errors a repeated read cannot fix: expired session, changed site, or a blocked host. */
 function isFatal(e: unknown): boolean {
-  return (
-    e instanceof SessionExpiredError || (e instanceof Error && e.message.startsWith('blocked host'))
-  )
+  return e instanceof SessionExpiredError || e instanceof ServiceChangedError || isBlocked(e)
 }
-
-function parseJson<T>(body: string, schema: z.ZodType<T>, endpoint: string): T {
-  let raw: unknown
-  try {
-    raw = JSON.parse(body)
-  } catch {
-    throw new ServiceChangedError('humble', endpoint)
-  }
-  const parsed = schema.safeParse(raw)
-  if (!parsed.success) throw new ServiceChangedError('humble', endpoint)
-  return parsed.data
-}
-
-const BATCH_CONCURRENCY = 4
 
 /**
  * Runs task(0..count-1) with at most `limit` in flight. The first error stops new tasks and is
@@ -108,8 +88,35 @@ async function runPool(
   if (failure !== null) throw failure.error
 }
 
+/** The list request body. The `_1_` prefix is what makes the server honour the page number. */
+function listForm(n: number): FormData {
+  const form = new FormData()
+  const fields: [string, string][] = [
+    ['requestId', String(n)],
+    ['query', ''],
+    ['sort', 'aToZ'],
+    ['cursor', String(50 * n)],
+    ['page', String(n)],
+    ['limit', '50'],
+    ['hideRevealed', 'false'],
+    ['hideExpired', 'false'],
+    ['dateExpires', '']
+  ]
+  for (const [name, value] of fields) form.append('_1_' + name, value)
+  form.append(
+    '0',
+    JSON.stringify([
+      { results: [], pagination: { page: 1, totalPages: 1, totalDocs: 0 }, success: true },
+      '$K1'
+    ])
+  )
+  return form
+}
+
 export class HumbleApi {
   private readonly sleep: (ms: number) => Promise<void>
+  /** Action ids by script path. A script's file name changes with its content, so the path is a safe key. */
+  private readonly scripts = new Map<string, Map<string, string>>()
 
   constructor(
     private readonly http: HttpClient,
@@ -118,181 +125,295 @@ export class HumbleApi {
     this.sleep = opts.sleep ?? realSleep
   }
 
-  async listOrderGamekeys(): Promise<string[]> {
-    const res = await this.http.get(`${ORIGIN}/api/v1/user/order`)
-    checkOk(res, 'order list')
-    return parseJson(res.body, orderListSchema, 'order list').map((o) => o.gamekey)
-  }
-
-  private async getOrder(gamekey: string): Promise<unknown> {
-    const res = await this.http.get(
-      `${ORIGIN}/api/v1/order/${encodeURIComponent(gamekey)}?all_tpkds=true`
-    )
-    checkOk(res, 'order')
-    return parseJson(res.body, orderSchema, 'order')
-  }
-
-  /**
-   * One request for many orders. Returns the body object, 'not-found' on HTTP 404, or null when
-   * the chunk failed for any other reason. Session and blocked-host errors still throw.
-   */
-  private async fetchBatch(
-    gamekeys: string[]
-  ): Promise<Record<string, unknown> | 'not-found' | null> {
-    const params = new URLSearchParams({ all_tpkds: 'true' })
-    for (const k of gamekeys) params.append('gamekeys', k)
-    let res: Res
-    try {
-      res = await this.http.get(`${ORIGIN}/api/v1/orders?${params}`)
-    } catch (e) {
-      if (isFatal(e)) throw e
-      return null
-    }
-    checkSession(res)
-    if (res.status === 404) return 'not-found'
-    if (res.status < 200 || res.status >= 300) return null
-    let body: unknown
+  private async session(): Promise<'authenticated' | 'anonymous'> {
+    const res = await this.http.get(`${ORIGIN}/api/auth/session-status`)
+    if (res.status !== 200) throw new Error(`humble session status returned HTTP ${res.status}`)
+    let body: unknown = null
     try {
       body = JSON.parse(res.body)
     } catch {
-      return null
+      // not JSON: falls through to the changed-service error below
     }
-    return typeof body === 'object' && body !== null && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : null
+    const status =
+      typeof body === 'object' && body !== null ? (body as { status?: unknown }).status : undefined
+    if (status === 'authenticated' || status === 'anonymous') return status
+    throw new ServiceChangedError('humble', 'session status')
+  }
+
+  /** For a response we cannot use: a signed-out session explains it, otherwise the site changed. */
+  private async unexpected(label: string): Promise<never> {
+    if ((await this.session()) === 'anonymous') throw new SessionExpiredError('humble')
+    throw new ServiceChangedError('humble', label)
+  }
+
+  private async readPage(path: string, label: string): Promise<string> {
+    const res = await this.http.get(`${ORIGIN}${path}?_rsc`, { RSC: '1' })
+    if (res.status === 200) return res.body
+    if (isRedirect(res) || [401, 403, 404].includes(res.status)) return this.unexpected(label)
+    throw new Error(`humble ${label} returned HTTP ${res.status}`)
+  }
+
+  private async scriptActions(path: string): Promise<Map<string, string>> {
+    const cached = this.scripts.get(path)
+    if (cached) return cached
+    const res = await this.http.get(ORIGIN + path)
+    if (res.status !== 200) throw new Error(`humble script returned HTTP ${res.status}`)
+    const actions = serverActions(res.body)
+    this.scripts.set(path, actions)
+    return actions
+  }
+
+  /** The id of the server action with this name, or null when none or several different ids carry it. */
+  private async actionId(pageText: string, name: ActionName): Promise<string | null> {
+    const paths = scriptPaths(pageText)
+    const found = new Set<string>()
+    let next = 0
+    const worker = async (): Promise<void> => {
+      while (found.size === 0 && next < paths.length) {
+        for (const [id, actionName] of await this.scriptActions(paths[next++])) {
+          if (actionName === name) found.add(id)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(SCRIPT_CONCURRENCY, paths.length) }, worker))
+    return found.size === 1 ? [...found][0] : null
+  }
+
+  /** Repeats a read after a temporary failure: 2s, then 4s. */
+  private async withRetry<T>(fn: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await fn()
+      } catch (e) {
+        if (isFatal(e) || attempt >= READ_ATTEMPTS) throw e
+        await this.sleep(2000 * attempt)
+      }
+    }
+  }
+
+  private async readAction(
+    path: string,
+    name: ActionName,
+    label: string
+  ): Promise<{ page: string; id: string }> {
+    return this.withRetry(async () => {
+      const page = await this.readPage(path, label)
+      const id = await this.actionId(page, name)
+      if (id === null) return this.unexpected(label)
+      return { page, id }
+    })
+  }
+
+  private post(
+    path: string,
+    id: string,
+    body: string | FormData,
+    extra: Record<string, string>
+  ): Promise<Res> {
+    return this.http.post(ORIGIN + path, body, {
+      'Next-Action': id,
+      Accept: 'text/x-component',
+      Origin: ORIGIN,
+      ...extra
+    })
+  }
+
+  /** One list page. A stale action id is looked up once per loadLibrary, shared by all pages. */
+  private async listPage(n: number, state: ListState): Promise<ListPage> {
+    return this.withRetry(async () => {
+      let looked = false
+      for (;;) {
+        const sentId = state.id
+        const res = await this.post(LIBRARY_PATH, sentId, listForm(n), {})
+        if (!isActionNotFound(res)) return this.listAnswer(res, n)
+        if (looked) return this.unexpected('library list')
+        looked = true
+        if (state.id === sentId) {
+          state.lookup ??= this.readAction(LIBRARY_PATH, LIST_ACTION, 'library list').then((r) => {
+            state.id = r.id
+          })
+          await state.lookup
+        }
+      }
+    })
+  }
+
+  private async listAnswer(res: Res, n: number): Promise<ListPage> {
+    if (res.status !== 200) {
+      if (isRedirect(res) || [401, 403, 404].includes(res.status)) {
+        return this.unexpected('library list')
+      }
+      throw new Error(`humble library list returned HTTP ${res.status}`)
+    }
+    const result = actionResult(res.body)
+    if (result === null) return this.unexpected('library list')
+    if (result.success === false) {
+      if (result.retryable === true) throw new Error('humble library list failed, retryable')
+      return this.unexpected('library list')
+    }
+    const page = parseListPage(result)
+    if (page.page !== n || page.requestId !== String(n)) {
+      throw new ServiceChangedError('humble', 'library list')
+    }
+    return page
   }
 
   /**
-   * Fetches order details. Phase 1 asks for batches of `batchSize` orders (up to 4 batch
-   * requests in flight, no retries). Phase 2 fetches, one at a time, every order phase 1 did not
-   * return cleanly, plus all remaining orders if the batch endpoint is missing (a 404 on the
-   * first batch to finish). Phase 2 uses bounded parallelism (`concurrency`); `retries` is the
-   * number of attempts per order, and between attempts it waits 2s times the attempt number.
-   * Orders that still fail are returned in `failed`. An expired session aborts everything.
-   * `onProgress(done, total)` is called with 0 first, then as batches and single orders settle.
+   * Loads every list page. `consistent` means the distinct row ids match totalDocs and every
+   * page reports the same totals, so the library did not change under the load.
    */
-  async getOrders(
-    gamekeys: string[],
-    opts: {
-      concurrency?: number
-      retries?: number
-      batchSize?: number
-      onProgress?: (done: number, total: number) => void
-    } = {}
-  ): Promise<{ orders: unknown[]; failed: string[] }> {
-    const concurrency = Math.max(1, opts.concurrency ?? 15)
-    const attempts = Math.max(1, opts.retries ?? 3)
-    const batchSize = Math.max(1, opts.batchSize ?? 40)
-    const total = gamekeys.length
-    const results: unknown[] = new Array(total)
-    const ok: boolean[] = new Array(total).fill(false)
-    let done = 0
-    opts.onProgress?.(0, total)
-
-    const chunks: number[][] = []
-    for (let start = 0; start < total; start += batchSize) {
-      chunks.push(Array.from({ length: Math.min(batchSize, total - start) }, (_, j) => start + j))
-    }
-    let batchSupported = true
-    let chunkSettled = false
-    await runPool(chunks.length, BATCH_CONCURRENCY, async (c) => {
-      if (!batchSupported) return
-      const indices = chunks[c]
-      const body = await this.fetchBatch(indices.map((i) => gamekeys[i]))
-      const first = !chunkSettled
-      chunkSettled = true
-      if (body === 'not-found' && first) batchSupported = false
-      if (body !== null && body !== 'not-found') {
-        for (const i of indices) {
-          const parsed = orderSchema.safeParse(body[gamekeys[i]])
-          if (!parsed.success) continue
-          results[i] = parsed.data
-          ok[i] = true
-          done++
-        }
-      }
-      opts.onProgress?.(done, total)
+  private async listAll(
+    state: ListState,
+    onRows: (loaded: number, totalDocs: number) => void
+  ): Promise<{ rows: LibraryRow[]; consistent: boolean }> {
+    state.id = (await this.readAction(LIBRARY_PATH, LIST_ACTION, 'library list')).id
+    const first = await this.listPage(1, state)
+    const pages: ListPage[] = [first]
+    let loaded = first.rows.length
+    onRows(loaded, first.totalDocs)
+    await runPool(Math.max(0, first.totalPages - 1), PAGE_CONCURRENCY, async (i) => {
+      const page = await this.listPage(i + 2, state)
+      pages[i + 1] = page
+      loaded += page.rows.length
+      onRows(loaded, first.totalDocs)
     })
+    const rows = pages.flatMap((p) => p.rows)
+    const consistent =
+      new Set(rows.map((r) => r.id)).size === first.totalDocs &&
+      pages.every((p) => p.totalDocs === first.totalDocs && p.totalPages === first.totalPages)
+    return { rows, consistent }
+  }
 
-    const fetchWithRetry = async (gamekey: string): Promise<unknown> => {
-      for (let attempt = 1; ; attempt++) {
-        try {
-          return await this.getOrder(gamekey)
-        } catch (e) {
-          if (isFatal(e) || attempt >= attempts) throw e
-          await this.sleep(2000 * attempt)
-        }
-      }
+  /** Loads the whole library and then each group page. Session and changed-site errors throw. */
+  async loadLibrary(onProgress?: (done: number, total: number) => void): Promise<Library> {
+    if ((await this.session()) !== 'authenticated') throw new SessionExpiredError('humble')
+    const state: ListState = { id: '', lookup: null }
+    let rowsDone = 0
+    let totalDocs = 0
+    let groupCount = 0
+    let groupsDone = 0
+    const report = (): void => {
+      const total = totalDocs + groupCount
+      onProgress?.(Math.min(rowsDone + groupsDone, total), total)
+    }
+    const onRows = (loaded: number, docs: number): void => {
+      rowsDone = loaded
+      totalDocs = docs
+      report()
     }
 
-    const missing = gamekeys.flatMap((_, i) => (ok[i] ? [] : [i]))
-    await runPool(missing.length, concurrency, async (m) => {
-      const i = missing[m]
+    let list = await this.listAll(state, onRows)
+    if (!list.consistent) {
+      rowsDone = 0
+      list = await this.listAll(state, onRows)
+      if (!list.consistent) throw new ServiceChangedError('humble', 'library count')
+    }
+
+    const groupPaths = list.rows.flatMap((r) => (r.groupPath === null ? [] : [r.groupPath]))
+    groupCount = groupPaths.length
+    report()
+    const groups: ({ keys: HumbleKey[]; unpicked: boolean } | null)[] = new Array(
+      groupPaths.length
+    ).fill(null)
+    let failedOrders = 0
+    await runPool(groupPaths.length, PAGE_CONCURRENCY, async (i) => {
       try {
-        results[i] = await fetchWithRetry(gamekeys[i])
-        ok[i] = true
+        const text = await this.withRetry(() => this.readPage(groupPaths[i], 'group page'))
+        const parsed = parseGroupPage(text, groupPaths[i])
+        if (parsed === null) return this.unexpected('group page')
+        groups[i] = parsed
       } catch (e) {
         if (isFatal(e)) throw e
+        failedOrders++
       }
-      done++
-      opts.onProgress?.(done, total)
+      groupsDone++
+      report()
     })
 
-    const orders: unknown[] = []
-    const failed: string[] = []
-    gamekeys.forEach((k, i) => (ok[i] ? orders.push(results[i]) : failed.push(k)))
-    return { orders, failed }
+    const byId = new Map<string, HumbleKey>()
+    const all = [...list.rows.flatMap((r) => r.keys), ...groups.flatMap((g) => g?.keys ?? [])]
+    for (const k of all) if (!byId.has(k.id)) byId.set(k.id, k)
+    return {
+      keys: [...byId.values()],
+      unpickedMonths: groups.filter((g) => g?.unpicked).length,
+      failedOrders
+    }
   }
 
-  private async postHeaders(): Promise<Record<string, string>> {
-    const csrf = await this.http.getCookie(ORIGIN, 'csrf_cookie')
-    if (!csrf) throw new SessionExpiredError('humble')
-    return { ...POST_HEADERS, 'CSRF-Prevention-Token': csrf }
-  }
-
-  /** Reveals a key on Humble. Returns null when Humble says it could not. */
+  /**
+   * Reveals one key on Humble. IRREVERSIBLE on a real account: a reveal uses up the key.
+   * - A key that is already revealed, or that must not be revealed, is answered without a POST.
+   * - The reveal POST is sent once. Only "action not found" (nothing ran) allows a second one.
+   * - Any answer we cannot read, or a lost connection, is RevealUnknownError: never retry it.
+   */
   async revealKey(k: HumbleKey): Promise<string | null> {
-    const headers = await this.postHeaders()
-    const res = await this.http.postForm(
-      `${ORIGIN}/humbler/redeemkey`,
-      [
-        ['keytype', k.machineName],
-        ['key', k.gamekey],
-        ['keyindex', String(k.keyindex)]
-      ],
-      headers
-    )
-    checkOk(res, 'redeemkey')
-    const body = parseJson(res.body, redeemSchema, 'redeemkey')
-    if (!body.success) return null
-    if (!body.key) throw new ServiceChangedError('humble', 'redeemkey')
-    return body.key
+    if (!REVEAL_PATH.test(k.libraryPath) || !KEY_ID.test(k.id)) {
+      throw new ServiceChangedError('humble', 'reveal')
+    }
+    let staleId: string | null = null
+    for (;;) {
+      const page = await this.readPage(k.libraryPath, 'key page')
+      const key = findPageKey(page, k.id)
+      if (key === null) return this.unexpected('key page')
+      if (key.keyText !== null) return key.keyText
+      const integration = key.integration
+      // A "_keyless" integration would grant the game to a linked account, not show a key.
+      if (
+        !key.redeemable ||
+        key.gifted ||
+        key.pick ||
+        integration === null ||
+        integration.endsWith('_keyless')
+      ) {
+        return null
+      }
+      const id = await this.actionId(page, REVEAL_ACTION)
+      if (id === null || id === staleId) return this.unexpected('reveal action')
+      const res = await this.sendReveal(k.libraryPath, id, JSON.stringify([k.id, integration]))
+      if (!isActionNotFound(res)) return this.revealOutcome(res)
+      if (staleId !== null) throw new ServiceChangedError('humble', 'reveal action')
+      staleId = id
+    }
   }
 
-  async getChoiceMonth(order: ChoiceOrder): Promise<ChoiceMonth | null> {
-    const res = await this.http.get(`${ORIGIN}/membership/${encodeURIComponent(order.choiceUrl)}`)
-    if (res.status >= 300 && res.status < 400) throw new ChoicePageRedirectError()
-    checkOk(res, 'choice page')
-    return buildChoiceMonth(order, parseMonthPage(res.body))
+  /** The only place the reveal POST is sent. Any failure here may have revealed the key. */
+  private async sendReveal(path: string, id: string, body: string): Promise<Res> {
+    try {
+      return await this.post(path, id, body, { 'Content-Type': 'text/plain;charset=UTF-8' })
+    } catch (e) {
+      if (isBlocked(e)) throw e
+      throw new RevealUnknownError()
+    }
   }
 
-  async chooseContent(
-    gamekey: string,
-    parentIdentifier: string,
-    identifier: string
-  ): Promise<boolean> {
-    const headers = await this.postHeaders()
-    const res = await this.http.postForm(
-      `${ORIGIN}/humbler/choosecontent`,
-      [
-        ['gamekey', gamekey],
-        ['parent_identifier', parentIdentifier],
-        ['chosen_identifiers[]', identifier],
-        ['is_multikey_and_from_choice_modal', 'false']
-      ],
-      headers
-    )
-    checkOk(res, 'choosecontent')
-    return parseJson(res.body, chooseSchema, 'choosecontent').success
+  private async revealOutcome(res: Res): Promise<string | null> {
+    if (isRedirect(res) || res.status === 401 || res.status === 403) {
+      let state: 'authenticated' | 'anonymous'
+      try {
+        state = await this.session()
+      } catch {
+        throw new RevealUnknownError()
+      }
+      if (state === 'anonymous') throw new SessionExpiredError('humble')
+      throw new RevealUnknownError()
+    }
+    if (res.status !== 200) throw new RevealUnknownError()
+    const result = actionResult(res.body)
+    if (result === null || typeof result.success !== 'boolean') throw new RevealUnknownError()
+    if (result.success) {
+      if (typeof result.key === 'string' && result.key !== '') return result.key
+      // Granted, but the key text is not there yet: it may be revealed, so do not send again.
+      throw new RevealUnknownError()
+    }
+    if (result.errorKind === 'sign_in_required') {
+      if ((await this.session()) === 'anonymous') throw new SessionExpiredError('humble')
+      return null
+    }
+    if (typeof result.errorKind === 'string' && KNOWN_REFUSALS.includes(result.errorKind)) {
+      return null
+    }
+    throw new RevealUnknownError()
   }
 }
+
+type ListState = { id: string; lookup: Promise<void> | null }

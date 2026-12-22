@@ -49,19 +49,24 @@ describe('constants', () => {
   it('uses the exact partitions and URLs', () => {
     expect(PARTITIONS).toEqual({ humble: 'persist:humble', steam: 'persist:steam' })
     expect(SIGN_IN_URLS).toEqual({
-      humble: 'https://www.humblebundle.com/login?goto=/home/library',
+      humble: 'https://www.humblebundle.com/home/purchases',
       steam: 'https://store.steampowered.com/login/?redir=account%2Fregisterkey'
     })
     expect(STATUS_URLS).toEqual({
-      humble: 'https://www.humblebundle.com/home/library',
+      humble: 'https://www.humblebundle.com/api/auth/session-status',
       steam: 'https://store.steampowered.com/account/registerkey'
     })
   })
 })
 
 describe('isSignInSuccessUrl', () => {
-  it('matches the status paths', () => {
+  it('matches Humble pages under /home/ on the exact host', () => {
     expect(isSignInSuccessUrl('humble', 'https://www.humblebundle.com/home/library')).toBe(true)
+    expect(isSignInSuccessUrl('humble', 'https://www.humblebundle.com/home/purchases')).toBe(true)
+    expect(isSignInSuccessUrl('humble', 'https://humblebundle.com/home/library')).toBe(false)
+    expect(isSignInSuccessUrl('humble', 'http://www.humblebundle.com/home/library')).toBe(false)
+  })
+  it('matches the status paths', () => {
     expect(isSignInSuccessUrl('steam', 'https://store.steampowered.com/account/registerkey')).toBe(
       true
     )

@@ -7,13 +7,11 @@ const BOM = '﻿'
 
 function key(overrides: Partial<HumbleKey> & { id: string }): HumbleKey {
   return {
-    gamekey: 'gk',
-    keyindex: 0,
+    libraryPath: '/home/library/x',
     machineName: 'm',
     name: 'Game',
     keyTypeName: 'Steam',
     isSteam: true,
-    steamAppId: 1,
     revealedKey: null,
     isGift: false,
     isExpired: false,

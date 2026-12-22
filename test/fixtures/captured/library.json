@@ -1,0 +1,2349 @@
+{
+  "items": [
+    {
+      "id": "d8c01038-f42e-4fab-8fab-3a0449f4f5b5",
+      "title": "$15 Voucher",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "15voucher_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d8c01038-f42e-4fab-8fab-3a0449f4f5b5",
+            "title": "$15 Voucher",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "968f8f05-8d6c-4fab-8fab-bf6d4d975fad",
+      "title": "33% off Temtem Deluxe Edition Upgrade",
+      "subTitle": "July 2023 Humble Choice",
+      "itemType": "content-entitlement",
+      "type": "download_drm_free",
+      "contentId": "july2023choice_temtem_deluxeeditionupgrade_message",
+      "productEntitlementId": "1fce636f-38c1-4fab-8fab-d5d016aa4063",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "bcc0598b-5619-4fab-8fab-c4fbf451aa7d",
+      "title": "50 Gallon Rock Drums",
+      "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+      "itemType": "content-entitlement",
+      "type": "download_drm_free",
+      "contentId": "50gallonrockdrums",
+      "productEntitlementId": "1f380712-834f-4fab-8fab-2581e1e014ab",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "2e82f232-6477-4fab-8fab-d88a9ac7972f",
+      "title": "80 Glam Metal",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "download_drm_free",
+      "contentId": "80glammetal",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "20afb98e-a228-4fab-8fab-5f71de9b5bdf",
+      "title": "80s Synth Pop",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "download_drm_free",
+      "contentId": "80ssynthpop",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "e8dad85c-c06b-4fab-8fab-ac1e81ccb21d",
+      "title": "90s Rave Synthsation",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "download_drm_free",
+      "contentId": "90sravesynthsation",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "105e0ee9-711b-4fab-8fab-76e433873d69",
+      "title": "Abalone",
+      "subTitle": "Humble Board Games Bundle by Asmodee Digital",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "abalone_bundle_steam",
+      "productEntitlementId": "7f0ea817-b3e4-4fab-8fab-81a4e3550b88",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "105e0ee9-711b-4fab-8fab-76e433873d69",
+            "title": "Abalone",
+            "subTitle": "Humble Board Games Bundle by Asmodee Digital",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-HS23K-6533A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bee8f0cc-a2fb-4fab-8fab-6fd53bc1cb0f",
+      "title": "Action Henk",
+      "subTitle": "Humble Indie Bundle 19",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "actionhenk_bundle_steam",
+      "productEntitlementId": "49f991da-8bec-4fab-8fab-58aad819fdeb",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "bee8f0cc-a2fb-4fab-8fab-6fd53bc1cb0f",
+            "title": "Action Henk",
+            "subTitle": "Humble Indie Bundle 19",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-D67OO-4FEFU"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "24b2fb77-0b5a-4fab-8fab-e06b8620c4c0",
+      "title": "Aegis Defenders",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "aegisdefenders_freegame_steam",
+      "productEntitlementId": "0bd463fa-1751-4fab-8fab-0b6fb1013a25",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "24b2fb77-0b5a-4fab-8fab-e06b8620c4c0",
+            "title": "Aegis Defenders",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "570fc653-4dc8-4fab-8fab-b2690d05ad5f",
+      "title": "A Game Of Thrones - A Dance With Dragons",
+      "subTitle": "Play Pink With Twin Sails",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "agameofthrones_adancewithdragons_bundle_steam",
+      "productEntitlementId": "e044fa2e-178c-4fab-8fab-e5664cddea0a",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "570fc653-4dc8-4fab-8fab-b2690d05ad5f",
+            "title": "A Game Of Thrones - A Dance With Dragons",
+            "subTitle": "Play Pink With Twin Sails",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-YASVQ-OT4XJ"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "9596dee2-8a54-4fab-8fab-911a0ece9f76",
+      "title": "A Game Of Thrones - A Feast For Crows",
+      "subTitle": "Play Pink With Twin Sails",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "agameofthrones_afeastforcrows_bundle_steam",
+      "productEntitlementId": "e044fa2e-178c-4fab-8fab-e5664cddea0a",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "9596dee2-8a54-4fab-8fab-911a0ece9f76",
+            "title": "A Game Of Thrones - A Feast For Crows",
+            "subTitle": "Play Pink With Twin Sails",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-J3GZ4-51VM7"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "efe28f5d-54c4-4fab-8fab-8eefaf261c09",
+      "title": "A Game of Thrones: The Board Game",
+      "subTitle": "Play Pink With Twin Sails",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "agameofthrones_theboardgame_digitaledition_bundle_steam",
+      "productEntitlementId": "e044fa2e-178c-4fab-8fab-e5664cddea0a",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "efe28f5d-54c4-4fab-8fab-8eefaf261c09",
+            "title": "A Game of Thrones: The Board Game",
+            "subTitle": "Play Pink With Twin Sails",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-M9D68-PH2WL"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d7f72ea5-4547-4fab-8fab-b7b1e276b100",
+      "title": "A Game of Thrones: The Board Game",
+      "subTitle": "Play Pink, The Best of Asmodee Digital",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "agameofthrones_theboardgame_digitaledition_bundle_steam",
+      "productEntitlementId": "98504708-4dcf-4fab-8fab-2725cf69c313",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d7f72ea5-4547-4fab-8fab-b7b1e276b100",
+            "title": "A Game of Thrones: The Board Game",
+            "subTitle": "Play Pink, The Best of Asmodee Digital",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-9YYS7-7EOD6"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "6b5b90ff-1a5c-4fab-8fab-41cd8a947b36",
+      "title": "Age of Wonders III",
+      "subTitle": "Age of Wonders III (steam)",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "ageofwonders3_freegame_steam",
+      "productEntitlementId": "13ed632d-69c4-4fab-8fab-0d029e3bcd5d",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "6b5b90ff-1a5c-4fab-8fab-41cd8a947b36",
+            "title": "Age of Wonders III",
+            "subTitle": "Age of Wonders III (steam)",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-PCPDE-21FD8"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "afc2620d-d87f-4fab-8fab-c2df82d067fa",
+      "title": "Agricola: All Creatures Big and Small",
+      "subTitle": "Humble Board Games Bundle by Asmodee Digital",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "agricola_allcreaturesbigandsmall_bundle_steam",
+      "productEntitlementId": "7f0ea817-b3e4-4fab-8fab-81a4e3550b88",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "afc2620d-d87f-4fab-8fab-c2df82d067fa",
+            "title": "Agricola: All Creatures Big and Small",
+            "subTitle": "Humble Board Games Bundle by Asmodee Digital",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-D303W-MSIIP"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "01d1f1b7-7c18-4fab-8fab-33a7f1f657c2",
+      "title": "A Little To The Left",
+      "subTitle": "IGN Fan Fest '24",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "alittletotheleft_bundle_steam",
+      "productEntitlementId": "4e9a8bae-d278-4fab-8fab-e2f02466fab1",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "01d1f1b7-7c18-4fab-8fab-33a7f1f657c2",
+            "title": "A Little To The Left",
+            "subTitle": "IGN Fan Fest '24",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-ECXVH-M768S"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "9b4e5346-2f8a-4fab-8fab-b9a2d955d70c",
+      "title": "April 2020 Humble Choice",
+      "itemType": "entitlement-group",
+      "type": "",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "93f189f5-7bdb-4fab-8fab-c0114307b466",
+      "title": "Arcade Animated Stream Overlays Package",
+      "subTitle": "GETREKT Retro Stream Overlays Bundle",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "arcadeanimatedstreamoverlayspackage_bundle_getrekt",
+      "productEntitlementId": "28f017a1-1e05-4fab-8fab-cc5b777b34ed",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "93f189f5-7bdb-4fab-8fab-c0114307b466",
+            "title": "Arcade Animated Stream Overlays Package",
+            "subTitle": "GETREKT Retro Stream Overlays Bundle",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d6a97b62-4506-4fab-8fab-e45a2ccc3858",
+      "title": "Ashes of the Singularity: Escalation",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "ashesofthesingularity_escalation_freegame_steam",
+      "productEntitlementId": "a0bcde3b-b707-4fab-8fab-31473e257e2d",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d6a97b62-4506-4fab-8fab-e45a2ccc3858",
+            "title": "Ashes of the Singularity: Escalation",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-2CFWB-QPGGO"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "944f6e22-44a1-4fab-8fab-ba4c9ab56c49",
+      "title": "Astalon Tears of the Earth",
+      "subTitle": "Awesome Games Done Quick 2024",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "astalon_tearsoftheearth_bundle_steam",
+      "productEntitlementId": "ab5c18e2-0a13-4fab-8fab-305da111830a",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "944f6e22-44a1-4fab-8fab-ba4c9ab56c49",
+            "title": "Astalon Tears of the Earth",
+            "subTitle": "Awesome Games Done Quick 2024",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-35SGV-4ATEX"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "209e7cde-f4f2-4fab-8fab-47450378d7ba",
+      "title": "Costume Quest",
+      "subTitle": "Double Fine Publisher Bundle",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "costumequest_bundle_steam",
+      "productEntitlementId": "1eaffcd1-eab5-4fab-8fab-8768641c4eab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "209e7cde-f4f2-4fab-8fab-47450378d7ba",
+            "title": "Costume Quest",
+            "subTitle": "Double Fine Publisher Bundle",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ae4d8c07-a518-4fab-8fab-387ae4ac73ad",
+      "title": "Deep Rock Galactic",
+      "subTitle": "Deep Rock Galactic (steam)",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "deeprockgalactic_steam",
+      "productEntitlementId": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "ae4d8c07-a518-4fab-8fab-387ae4ac73ad",
+            "title": "Deep Rock Galactic",
+            "subTitle": "Deep Rock Galactic (steam)",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "b4ea6e10-4ec7-4fab-8fab-b7553a474674",
+      "title": "Deep Rock Galactic - Dark Future Pack (Steam)",
+      "subTitle": "Deep Rock Galactic (steam)",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "deeprockgalactic_darkfuturepack_storefront_steam_dE3wi",
+      "productEntitlementId": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "b4ea6e10-4ec7-4fab-8fab-b7553a474674",
+            "title": "Deep Rock Galactic - Dark Future Pack (Steam)",
+            "subTitle": "Deep Rock Galactic (steam)",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ef2b973d-c45b-4fab-8fab-726f24e72dba",
+      "title": "Deep Rock Galactic - Dawn of the Dread Pack (Steam)",
+      "subTitle": "Deep Rock Galactic (steam)",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "deeprockgalactic_dawnofthedreadpack_storefront_steam_MPQOf",
+      "productEntitlementId": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "ef2b973d-c45b-4fab-8fab-726f24e72dba",
+            "title": "Deep Rock Galactic - Dawn of the Dread Pack (Steam)",
+            "subTitle": "Deep Rock Galactic (steam)",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "f501abf7-8a6f-4fab-8fab-433a4f88754d",
+      "title": "Deep Rock Galactic - MegaCorp Pack (Steam)",
+      "subTitle": "Deep Rock Galactic (steam)",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "deeprockgalactic_megacorppack_storefront_steam_eO6Ch",
+      "productEntitlementId": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "f501abf7-8a6f-4fab-8fab-433a4f88754d",
+            "title": "Deep Rock Galactic - MegaCorp Pack (Steam)",
+            "subTitle": "Deep Rock Galactic (steam)",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+      "title": "Deep Rock Galactic (steam)",
+      "itemType": "content-entitlement",
+      "type": "storefront",
+      "contentId": null,
+      "productEntitlementId": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "3618a00d-8d52-4fab-8fab-2bc7b7bc8404",
+            "title": "Deep Rock Galactic (steam)",
+            "type": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {}
+          }
+        ]
+      }
+    },
+    {
+      "id": "f25d63f2-2ebf-4fab-8fab-2681d7056123",
+      "title": "DiRT Rally",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "dirtrally_freegame_steam",
+      "productEntitlementId": "3868301c-acb5-4fab-8fab-162941bd3e28",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "f25d63f2-2ebf-4fab-8fab-2681d7056123",
+            "title": "DiRT Rally",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-82SRO-DMWHB"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "51154e23-2c92-4fab-8fab-2c08362c17b7",
+      "title": "Batman: Arkham Asylum Game of the Year Edition",
+      "subTitle": "WB 100: Play the Legends",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "batman_arkhamasylum_goty_bundle_steam",
+      "productEntitlementId": "4276567c-fa33-4fab-8fab-e999a3b07e5e",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "51154e23-2c92-4fab-8fab-2c08362c17b7",
+            "title": "Batman: Arkham Asylum Game of the Year Edition",
+            "subTitle": "WB 100: Play the Legends",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-WGQSG-9CD6M"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c47e9275-d0a0-4fab-8fab-3ba3ecdb72ba",
+      "title": "Batman: Arkham City - Game of the Year Edition",
+      "subTitle": "WB 100: Play the Legends",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "batman_arkhamcity_gameoftheyearedition_bundle_steam",
+      "productEntitlementId": "4276567c-fa33-4fab-8fab-e999a3b07e5e",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "c47e9275-d0a0-4fab-8fab-3ba3ecdb72ba",
+            "title": "Batman: Arkham City - Game of the Year Edition",
+            "subTitle": "WB 100: Play the Legends",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-QRLTW-RHXX9"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "678938a9-c92f-4fab-8fab-67d1ffc13ac4",
+      "title": "Batman: Arkham Knight Premium Edition",
+      "subTitle": "WB 100: Play the Legends",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "batman_arkhamknight_premium_row_bundle_steam",
+      "productEntitlementId": "4276567c-fa33-4fab-8fab-e999a3b07e5e",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "678938a9-c92f-4fab-8fab-67d1ffc13ac4",
+            "title": "Batman: Arkham Knight Premium Edition",
+            "subTitle": "WB 100: Play the Legends",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-BN9O8-3T3N3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "3585576b-0e37-4fab-8fab-ae5d1089d7ca",
+      "title": "Batman: Arkham Origins",
+      "subTitle": "WB 100: Play the Legends",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "batman_arkham_origins_row_bundle_steam",
+      "productEntitlementId": "4276567c-fa33-4fab-8fab-e999a3b07e5e",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "3585576b-0e37-4fab-8fab-ae5d1089d7ca",
+            "title": "Batman: Arkham Origins",
+            "subTitle": "WB 100: Play the Legends",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-3G47H-V8O8T"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "f70e94e5-a6fe-4fab-8fab-3632f2dfa2eb",
+      "title": "BioShock: The Collection",
+      "subTitle": "2K Megahits - Holiday Encore",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "bioshockcollection_row_2kmegahits_bundle_steam",
+      "productEntitlementId": "3c4ab0e2-db05-4fab-8fab-2367b9ec2d65",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "f70e94e5-a6fe-4fab-8fab-3632f2dfa2eb",
+            "title": "BioShock: The Collection",
+            "subTitle": "2K Megahits - Holiday Encore",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "6ef8ff6b-7e34-4fab-8fab-e3eb5db4ec0f",
+      "title": "Bloodstained®︎: Ritual of the Night",
+      "subTitle": "Awesome Games Done Quick 2024",
+      "itemType": "content-entitlement",
+      "type": "epic_keyless",
+      "contentId": "bloodstained_ritualofthenight_bundle_epic_keyless",
+      "productEntitlementId": "ab5c18e2-0a13-4fab-8fab-305da111830a",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "6ef8ff6b-7e34-4fab-8fab-e3eb5db4ec0f",
+            "title": "Bloodstained®︎: Ritual of the Night",
+            "subTitle": "Awesome Games Done Quick 2024",
+            "type": "epic_keyless",
+            "keyIntegrationId": "epic_keyless",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c42ddf8e-4086-4fab-8fab-edc26bffaab0",
+      "title": "Borderlands 3 Super Deluxe",
+      "subTitle": "2K Megahits - Holiday Encore",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "borderlands3superdeluxe_bundle_steam",
+      "productEntitlementId": "3c4ab0e2-db05-4fab-8fab-2367b9ec2d65",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "c42ddf8e-4086-4fab-8fab-edc26bffaab0",
+            "title": "Borderlands 3 Super Deluxe",
+            "subTitle": "2K Megahits - Holiday Encore",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "6b27bcf6-71ee-4fab-8fab-a73c1f8cec51",
+      "title": "Boundless",
+      "subTitle": "June 2020 Humble Choice",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "boundless_choice_steam",
+      "productEntitlementId": "397d9e25-4e4a-4fab-8fab-7bd805adb520",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "6b27bcf6-71ee-4fab-8fab-a73c1f8cec51",
+            "title": "Boundless",
+            "subTitle": "June 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "4e560aaa-7175-4fab-8fab-c1857fdc1584",
+      "title": "Broken Age",
+      "subTitle": "Double Fine Publisher Bundle",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "brokenage_bundle_steam",
+      "productEntitlementId": "1eaffcd1-eab5-4fab-8fab-8768641c4eab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "4e560aaa-7175-4fab-8fab-c1857fdc1584",
+            "title": "Broken Age",
+            "subTitle": "Double Fine Publisher Bundle",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "6ce7ea62-9249-4fab-8fab-20958f8915eb",
+      "title": "Dome Keeper Deluxe",
+      "subTitle": "Rawcember to Remember",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "domekeeperdeluxe_row_bundle_steam",
+      "productEntitlementId": "cc41247f-33ba-4fab-8fab-88f628320645",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "6ce7ea62-9249-4fab-8fab-20958f8915eb",
+            "title": "Dome Keeper Deluxe",
+            "subTitle": "Rawcember to Remember",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "fcc9397e-0890-4fab-8fab-dabf1cea4d49",
+      "title": "Double Scoop Plug In",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "doublescoopplugin_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "fcc9397e-0890-4fab-8fab-dabf1cea4d49",
+            "title": "Double Scoop Plug In",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "15dcb9a9-5126-4fab-8fab-dc4811b929b6",
+      "title": "Dreamsynth",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "dreamsynth_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "15dcb9a9-5126-4fab-8fab-dc4811b929b6",
+            "title": "Dreamsynth",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "86f9d569-5f05-4fab-8fab-3cfa45effdb1",
+      "title": "Duke Nukem Forever Hail to the Icons",
+      "subTitle": "2K Megahits - Holiday Encore",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "dukenukem_forever_hailtotheicons_bundle_steam",
+      "productEntitlementId": "3c4ab0e2-db05-4fab-8fab-2367b9ec2d65",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "86f9d569-5f05-4fab-8fab-3cfa45effdb1",
+            "title": "Duke Nukem Forever Hail to the Icons",
+            "subTitle": "2K Megahits - Holiday Encore",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "1724945b-4969-4fab-8fab-f929dda9290f",
+      "title": "Duke Nukem Forever The Doctor Who Cloned Me",
+      "subTitle": "2K Megahits - Holiday Encore",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "dukenukem_forever_thedoctorwhoclonedme_bundle_steam",
+      "productEntitlementId": "3c4ab0e2-db05-4fab-8fab-2367b9ec2d65",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "1724945b-4969-4fab-8fab-f929dda9290f",
+            "title": "Duke Nukem Forever The Doctor Who Cloned Me",
+            "subTitle": "2K Megahits - Holiday Encore",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "198ea38f-ed4b-4fab-8fab-02e8b12b731c",
+      "title": "Fashion Police Squad",
+      "subTitle": "April 2024 Humble Choice",
+      "itemType": "content-entitlement",
+      "type": "epic_keyless",
+      "contentId": "fashionpolicesquad_choice_epic_keyless",
+      "productEntitlementId": "c5993139-d43c-4fab-8fab-2f1db1d45dbe",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "198ea38f-ed4b-4fab-8fab-02e8b12b731c",
+            "title": "Fashion Police Squad",
+            "subTitle": "April 2024 Humble Choice",
+            "type": "epic_keyless",
+            "keyIntegrationId": "epic_keyless",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ead2e086-cf16-4fab-8fab-6c72a7c26607",
+      "title": "FEAR 2: Project Origin",
+      "subTitle": "Awesome Games Done Quick 2026",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "fear2_projectorigin_row_awesomegamesdonequick2026_bundle_steam",
+      "productEntitlementId": "ac4e4955-0302-4fab-8fab-743c467faed8",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "ead2e086-cf16-4fab-8fab-6c72a7c26607",
+            "title": "FEAR 2: Project Origin",
+            "subTitle": "Awesome Games Done Quick 2026",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d2c5d9cd-003b-4fab-8fab-2e84ee3cc6b3",
+      "title": "Galactic Reverb",
+      "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "galacticreverb_cherryaudio_megasoundbundle_softwarebundle",
+      "productEntitlementId": "1f380712-834f-4fab-8fab-2581e1e014ab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d2c5d9cd-003b-4fab-8fab-2e84ee3cc6b3",
+            "title": "Galactic Reverb",
+            "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "3cdc85f4-838c-4fab-8fab-c58eea452420",
+      "title": "Get $10 Off (Almost) Anything in the IGN Store",
+      "subTitle": "IGN Editor's Choice: The 9 and Above Club",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "adiscountandgiftcardfortheignstore_bundle_steam",
+      "productEntitlementId": "1cbe6215-fd81-4fab-8fab-376259c0c499",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "3cdc85f4-838c-4fab-8fab-c58eea452420",
+            "title": "Get $10 Off (Almost) Anything in the IGN Store",
+            "subTitle": "IGN Editor's Choice: The 9 and Above Club",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "2473530c-298e-4fab-8fab-7594c31fec60",
+      "title": "Get Three Months of IGN Plus Free",
+      "subTitle": "IGN Editor's Choice: The 9 and Above Club",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "awelcomeofferanddiscountandextendedfreetrialforignplus_bundle_steam",
+      "productEntitlementId": "1cbe6215-fd81-4fab-8fab-376259c0c499",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "2473530c-298e-4fab-8fab-7594c31fec60",
+            "title": "Get Three Months of IGN Plus Free",
+            "subTitle": "IGN Editor's Choice: The 9 and Above Club",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "91bac61f-0ee0-4fab-8fab-49f0b609c75d",
+      "title": "CA2600 Synthesizer",
+      "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "ca2600synthesizer_cherryaudio_megasoundbundle_softwarebundle",
+      "productEntitlementId": "1f380712-834f-4fab-8fab-2581e1e014ab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "91bac61f-0ee0-4fab-8fab-49f0b609c75d",
+            "title": "CA2600 Synthesizer",
+            "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "732cdcae-b950-4fab-8fab-1916583e1587",
+      "title": "CameraBag Photo",
+      "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "camerabag_photo_grandgamedevtoolbox_softwarebundle",
+      "productEntitlementId": "428ded0e-ca36-4fab-8fab-a961bcc2f26b",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "732cdcae-b950-4fab-8fab-1916583e1587",
+            "title": "CameraBag Photo",
+            "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "8a85c1fd-fdde-4fab-8fab-53c37a431e53",
+      "title": "Carcassonne - Inns & Cathedrals",
+      "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "carcassonne_innsandcathedrals_bundle_steam",
+      "productEntitlementId": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "8a85c1fd-fdde-4fab-8fab-53c37a431e53",
+            "title": "Carcassonne - Inns & Cathedrals",
+            "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "81005ec9-0197-4fab-8fab-5c3a8ca194ce",
+      "title": "Carcassonne - The Princess and The Dragon DLC",
+      "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "carcassonne_theprincessthedragonexpansion_bundle_steam",
+      "productEntitlementId": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "81005ec9-0197-4fab-8fab-5c3a8ca194ce",
+            "title": "Carcassonne - The Princess and The Dragon DLC",
+            "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "aa18db95-aaa3-4fab-8fab-0acb9e7ba28f",
+      "title": "Carcassonne - The River",
+      "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "carcassonne_theriver_bundle_steam",
+      "productEntitlementId": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "aa18db95-aaa3-4fab-8fab-0acb9e7ba28f",
+            "title": "Carcassonne - The River",
+            "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "4d1ebb29-a0fe-4fab-8fab-ae0b356752a7",
+      "title": "Carcassonne - Tiles & Tactics",
+      "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "carcassonne_bundle_steam",
+      "productEntitlementId": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "4d1ebb29-a0fe-4fab-8fab-ae0b356752a7",
+            "title": "Carcassonne - Tiles & Tactics",
+            "subTitle": "Humble Asmodee Digital Play With Friends Bundle",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4c6eee3-1d46-4fab-8fab-38eaabc911db",
+      "title": "Learn To Create Games In The All-New Unreal Engine 5 - $1 Tier Content",
+      "subTitle": "Humble Software Bundle: Learn To Create Games In The All-New Unreal Engine 5",
+      "itemType": "content-entitlement",
+      "type": "external_key",
+      "contentId": "learntocreategamesinallnewunrealengine5_softwarebundle_bt1",
+      "productEntitlementId": "fd19d87e-0294-4fab-8fab-b2696502f341",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "a4c6eee3-1d46-4fab-8fab-38eaabc911db",
+            "title": "Learn To Create Games In The All-New Unreal Engine 5 - $1 Tier Content",
+            "subTitle": "Humble Software Bundle: Learn To Create Games In The All-New Unreal Engine 5",
+            "type": "external_key",
+            "keyIntegrationId": "external_key",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "https://example.com/claim"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "65876896-d1aa-4fab-8fab-66637a00a610",
+      "title": "Learn To Create Games In The All-New Unreal Engine 5 - $25 Content",
+      "subTitle": "Humble Software Bundle: Learn To Create Games In The All-New Unreal Engine 5",
+      "itemType": "content-entitlement",
+      "type": "external_key",
+      "contentId": "learntocreategamesinallnewunrealengine5_softwarebundle_bt25",
+      "productEntitlementId": "fd19d87e-0294-4fab-8fab-b2696502f341",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "65876896-d1aa-4fab-8fab-66637a00a610",
+            "title": "Learn To Create Games In The All-New Unreal Engine 5 - $25 Content",
+            "subTitle": "Humble Software Bundle: Learn To Create Games In The All-New Unreal Engine 5",
+            "type": "external_key",
+            "keyIntegrationId": "external_key",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "https://example.com/claim"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d4b0c67f-de59-4fab-8fab-bbfc0626c167",
+      "title": "Learn To Create Games In The All-New Unreal Engine 5 - Beat-the-Average Tier Content",
+      "subTitle": "Humble Software Bundle: Learn To Create Games In The All-New Unreal Engine 5",
+      "itemType": "content-entitlement",
+      "type": "external_key",
+      "contentId": "learntocreategamesinallnewunrealengine5_softwarebundle_bta",
+      "productEntitlementId": "fd19d87e-0294-4fab-8fab-b2696502f341",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d4b0c67f-de59-4fab-8fab-bbfc0626c167",
+            "title": "Learn To Create Games In The All-New Unreal Engine 5 - Beat-the-Average Tier Content",
+            "subTitle": "Humble Software Bundle: Learn To Create Games In The All-New Unreal Engine 5",
+            "type": "external_key",
+            "keyIntegrationId": "external_key",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "https://example.com/claim"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "5929a32d-b9d1-4fab-8fab-2aa4d0e1bbec",
+      "title": "Lexaloffle Account Activation (Picotron)",
+      "subTitle": "Picotron (Upgrade)",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "picotron_lexaloffle_yfFDb",
+      "productEntitlementId": "383aae0f-ca3b-4fab-8fab-70e12541d3bd",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "5929a32d-b9d1-4fab-8fab-2aa4d0e1bbec",
+            "title": "Lexaloffle Account Activation (Picotron)",
+            "subTitle": "Picotron (Upgrade)",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "fc1a1ea6-02b3-4fab-8fab-a0ad0c72c191",
+      "title": "Lexaloffle Account Activation (Voxatron)",
+      "subTitle": "PICO-8 + Voxatron",
+      "itemType": "content-entitlement",
+      "type": "external_key",
+      "contentId": "lexalofflevoxatron",
+      "productEntitlementId": "84908d4a-802f-4fab-8fab-898468d6215f",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "fc1a1ea6-02b3-4fab-8fab-a0ad0c72c191",
+            "title": "Lexaloffle Account Activation (Voxatron)",
+            "subTitle": "PICO-8 + Voxatron",
+            "type": "external_key",
+            "keyIntegrationId": "external_key",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "https://example.com/claim"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "80226bc8-a35a-4fab-8fab-22d250df4b35",
+      "title": "Mass Effect™ Legendary Edition",
+      "subTitle": "March 2022 Humble Choice",
+      "itemType": "content-entitlement",
+      "type": "origin",
+      "contentId": "masseffectlegendaryedition_choice_origin",
+      "productEntitlementId": "61f6c283-e864-4fab-8fab-386d49371b2c",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "80226bc8-a35a-4fab-8fab-22d250df4b35",
+            "title": "Mass Effect™ Legendary Edition",
+            "subTitle": "March 2022 Humble Choice",
+            "type": "origin",
+            "keyIntegrationId": "origin",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "f2ed08e5-bde5-4fab-8fab-1cbdb85e1fbe",
+      "title": "Memorymode Synthesizer",
+      "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "memorymodesynthesizer_cherryaudio_megasoundbundle_softwarebundle",
+      "productEntitlementId": "1f380712-834f-4fab-8fab-2581e1e014ab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "f2ed08e5-bde5-4fab-8fab-1cbdb85e1fbe",
+            "title": "Memorymode Synthesizer",
+            "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d034ebff-d378-4fab-8fab-af558b97a157",
+      "title": "Mercury-4",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "mercury-4_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d034ebff-d378-4fab-8fab-af558b97a157",
+            "title": "Mercury-4",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "9be48f36-fc88-4fab-8fab-d871cf06fd1a",
+      "title": "Minit",
+      "subTitle": "Awesome Games Done Quick 2026",
+      "itemType": "content-entitlement",
+      "type": "gog_keyless",
+      "contentId": "minit_bundle_gog_keyless",
+      "productEntitlementId": "ac4e4955-0302-4fab-8fab-743c467faed8",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "9be48f36-fc88-4fab-8fab-d871cf06fd1a",
+            "title": "Minit",
+            "subTitle": "Awesome Games Done Quick 2026",
+            "type": "gog_keyless",
+            "keyIntegrationId": "gog_keyless",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "35e6ca5b-d022-4fab-8fab-919d4355369a",
+      "title": "Mixcraft 9 Recording Studio",
+      "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "mixcraft9recordingstudio_acoustica_megasoundbundle_softwarebundle",
+      "productEntitlementId": "1f380712-834f-4fab-8fab-2581e1e014ab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "35e6ca5b-d022-4fab-8fab-919d4355369a",
+            "title": "Mixcraft 9 Recording Studio",
+            "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "09e43426-3aff-4fab-8fab-d8514ac40fc0",
+      "title": "Mixcraft 9 Recording Studio",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "mixcraft9recordingstudio_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "09e43426-3aff-4fab-8fab-d8514ac40fc0",
+            "title": "Mixcraft 9 Recording Studio",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+      "title": "Humble Asmodee Digital Play With Friends Bundle",
+      "itemType": "content-entitlement",
+      "type": "bundle",
+      "contentId": null,
+      "productEntitlementId": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "db2d18da-784e-4fab-8fab-b54b8ca67142",
+            "title": "Humble Asmodee Digital Play With Friends Bundle",
+            "type": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {}
+          }
+        ]
+      }
+    },
+    {
+      "id": "a064956d-01b1-4fab-8fab-01d6536e59e9",
+      "title": "Hyperchrome Animated Stream Overlays Package",
+      "subTitle": "GETREKT Retro Stream Overlays Bundle",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "hyperchromeanimatedstreamoverlayspackage_bundle_getrekt",
+      "productEntitlementId": "28f017a1-1e05-4fab-8fab-cc5b777b34ed",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "a064956d-01b1-4fab-8fab-01d6536e59e9",
+            "title": "Hyperchrome Animated Stream Overlays Package",
+            "subTitle": "GETREKT Retro Stream Overlays Bundle",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "830a4757-fa73-4fab-8fab-f89bdbfe6c3b",
+      "title": "January 2020 Humble Choice",
+      "itemType": "entitlement-group",
+      "type": "",
+      "entitlements": {
+        "keys": []
+      }
+    },
+    {
+      "id": "0b7ed2fd-e8df-4fab-8fab-4323f07fcc7c",
+      "title": "Neo Pixel Animated Stream Overlays Package",
+      "subTitle": "GETREKT Retro Stream Overlays Bundle",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "neopixelanimatedstreamoverlayspackage_bundle_getrekt",
+      "productEntitlementId": "28f017a1-1e05-4fab-8fab-cc5b777b34ed",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "0b7ed2fd-e8df-4fab-8fab-4323f07fcc7c",
+            "title": "Neo Pixel Animated Stream Overlays Package",
+            "subTitle": "GETREKT Retro Stream Overlays Bundle",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "affad032-2751-4fab-8fab-7fcbd2f59d43",
+      "title": "PS-20 Synthesizer",
+      "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "ps-20synthesizer_cherryaudio_megasoundbundle_softwarebundle",
+      "productEntitlementId": "1f380712-834f-4fab-8fab-2581e1e014ab",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "affad032-2751-4fab-8fab-7fcbd2f59d43",
+            "title": "PS-20 Synthesizer",
+            "subTitle": "LEVEL UP! Music Creators Power Pack Encore",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "5fd95d7e-6273-4fab-8fab-3d034a40aa88",
+      "title": "Quadra",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "quadra_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "5fd95d7e-6273-4fab-8fab-3d034a40aa88",
+            "title": "Quadra",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e365b55f-5410-4fab-8fab-745125394dc2",
+      "title": "Pixelmash",
+      "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "pixelmash_grandgamedevtoolbox_softwarebundle",
+      "productEntitlementId": "428ded0e-ca36-4fab-8fab-a961bcc2f26b",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "e365b55f-5410-4fab-8fab-745125394dc2",
+            "title": "Pixelmash",
+            "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d8443ed1-35c7-4fab-8fab-1a41452e01e7",
+      "title": "Risk of Rain (steam)",
+      "itemType": "content-entitlement",
+      "type": "storefront",
+      "contentId": null,
+      "productEntitlementId": "d8443ed1-35c7-4fab-8fab-1a41452e01e7",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d8443ed1-35c7-4fab-8fab-1a41452e01e7",
+            "title": "Risk of Rain (steam)",
+            "type": null,
+            "redeemable": false,
+            "giftStatus": "gifted",
+            "expired": false,
+            "redemptionData": {}
+          }
+        ]
+      }
+    },
+    {
+      "id": "8747ae5c-40e3-4fab-8fab-9165c01d4219",
+      "title": "RPG Tools",
+      "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+      "itemType": "content-entitlement",
+      "type": "external_key",
+      "contentId": "rpgtools_grandgamedevtoolbox_new_softwarebundle",
+      "productEntitlementId": "428ded0e-ca36-4fab-8fab-a961bcc2f26b",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "8747ae5c-40e3-4fab-8fab-9165c01d4219",
+            "title": "RPG Tools",
+            "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+            "type": "external_key",
+            "keyIntegrationId": "external_key",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "https://example.com/claim"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d44f1b3b-47e6-4fab-8fab-d262384a7503",
+      "title": "SpriteIlluminator",
+      "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "spriteilluminator_grandgamedevtoolbox_softwarebundle",
+      "productEntitlementId": "428ded0e-ca36-4fab-8fab-a961bcc2f26b",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "d44f1b3b-47e6-4fab-8fab-d262384a7503",
+            "title": "SpriteIlluminator",
+            "subTitle": "Humble Software Bundle: Grand Game Dev Toolbox",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": null,
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "5729afee-a916-4fab-8fab-4bedcdfe0260",
+      "title": "Stardust 201 Tape Echo",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "stardust201tapeecho_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "5729afee-a916-4fab-8fab-4bedcdfe0260",
+            "title": "Stardust 201 Tape Echo",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "7e8556b4-40ce-4fab-8fab-cbf162dcc0fd",
+      "title": "SKALD: Against the Black Priory",
+      "subTitle": "Rawcember to Remember",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "skald_againsttheblackpriory_row_bundle_steam",
+      "productEntitlementId": "cc41247f-33ba-4fab-8fab-88f628320645",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "7e8556b4-40ce-4fab-8fab-cbf162dcc0fd",
+            "title": "SKALD: Against the Black Priory",
+            "subTitle": "Rawcember to Remember",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "26f5552d-0ccf-4fab-8fab-223de5692909",
+      "title": "Snufkin: Melody of Moominvalley",
+      "subTitle": "Rawcember to Remember",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "snufkin_melodyofmoominvalley_row_bundle_steam",
+      "productEntitlementId": "cc41247f-33ba-4fab-8fab-88f628320645",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "26f5552d-0ccf-4fab-8fab-223de5692909",
+            "title": "Snufkin: Melody of Moominvalley",
+            "subTitle": "Rawcember to Remember",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "4a9cc34b-2cdc-4fab-8fab-83d9fadfc369",
+      "title": "Surviving Mars - Deluxe Edition",
+      "itemType": "content-entitlement",
+      "type": "steam",
+      "contentId": "survivingmars_deluxeedition_freegame_steam",
+      "productEntitlementId": "3e6da429-0fac-4fab-8fab-e5e8f0b027c1",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "4a9cc34b-2cdc-4fab-8fab-83d9fadfc369",
+            "title": "Surviving Mars - Deluxe Edition",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": null,
+            "redeemable": false,
+            "giftStatus": "unassigned",
+            "expired": true,
+            "redemptionData": {
+              "keyFormatted": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "2be2cf8f-660a-4fab-8fab-dd3633a03c6a",
+      "title": "Synthesizer Expander Module",
+      "subTitle": "Music Creators Studio Essentials",
+      "itemType": "content-entitlement",
+      "type": "generic",
+      "contentId": "synthesizerexpandermodule_bundle_musiccreatorsstudioessentials_softwarebundle",
+      "productEntitlementId": "30f0f7d9-f30d-4fab-8fab-3cb1379657d3",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "2be2cf8f-660a-4fab-8fab-dd3633a03c6a",
+            "title": "Synthesizer Expander Module",
+            "subTitle": "Music Creators Studio Essentials",
+            "type": "generic",
+            "keyIntegrationId": "generic",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE TEXT"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "9b4e5346-2f8a-4fab-8fab-b9a2d955d70c",
+      "title": "April 2020 Humble Choice",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "43e2d492-d579-4fab-8fab-9e49701d63c3",
+            "title": "GRiS",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-7LA9R-W16G0"
+            }
+          },
+          {
+            "id": "c81b7598-3438-4fab-8fab-fb8e8bd28537",
+            "title": "This is the Police 2",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-CESAG-QKKIB"
+            }
+          },
+          {
+            "id": "e7b2e2e5-e3b5-4fab-8fab-842e5bcaf1ff",
+            "title": "Opus Magnum",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-QSCNE-TTPCU"
+            }
+          },
+          {
+            "id": "00987960-46dc-4fab-8fab-6b75f8022e8c",
+            "title": "Raiden V: Director’s Cut",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-96TCT-UYLTJ"
+            }
+          },
+          {
+            "id": "e4656804-0d3d-4fab-8fab-1e069f237072",
+            "title": "Driftland: The Magic Revival",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-GNU1P-FMHOH"
+            }
+          },
+          {
+            "id": "0173cb57-73da-4fab-8fab-6ae495fb4fbe",
+            "title": "Turok 2: Seeds of Evil",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-JRUCT-AZ8XU"
+            }
+          },
+          {
+            "id": "9290e69d-0c62-4fab-8fab-f9ed00cf0b40",
+            "title": "The Bard's Tale IV: Director's Cut",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-5XW1U-8S3KI"
+            }
+          },
+          {
+            "id": "edba8856-6ec1-4fab-8fab-92a817ac88cf",
+            "title": "Shoppe Keep 2",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-X1IAD-ILOF5"
+            }
+          },
+          {
+            "id": "6ff846b4-d8c5-4fab-8fab-115e69497356",
+            "title": "Capitalism 2",
+            "subTitle": "April 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-KP7I0-I7UCY"
+            }
+          }
+        ],
+        "redemptionGroups": [
+          {
+            "maxRedemptions": 9,
+            "state": "REDEEMED",
+            "options": [
+              {
+                "entitlementId": "43e2d492-d579-4fab-8fab-9e49701d63c3",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "c81b7598-3438-4fab-8fab-fb8e8bd28537",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "e7b2e2e5-e3b5-4fab-8fab-842e5bcaf1ff",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "00987960-46dc-4fab-8fab-6b75f8022e8c",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "e4656804-0d3d-4fab-8fab-1e069f237072",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "0173cb57-73da-4fab-8fab-6ae495fb4fbe",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "9290e69d-0c62-4fab-8fab-f9ed00cf0b40",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "edba8856-6ec1-4fab-8fab-92a817ac88cf",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "6ff846b4-d8c5-4fab-8fab-115e69497356",
+                "eligible": false,
+                "outOfStock": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "830a4757-fa73-4fab-8fab-f89bdbfe6c3b",
+      "title": "January 2020 Humble Choice",
+      "entitlements": {
+        "keys": [
+          {
+            "id": "e53224e3-3dc9-4fab-8fab-3d4d3d4df891",
+            "title": "Middle-earth: Shadow of War",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-FCL2T-B8RNX"
+            }
+          },
+          {
+            "id": "1c7c3a0c-05d5-4fab-8fab-526ed1042b1c",
+            "title": "Graveyard Keeper",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-3TEIL-SGR3C"
+            }
+          },
+          {
+            "id": "3663be9c-cc5c-4fab-8fab-30dd7afd2572",
+            "title": "Two Point Hospital",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-0T2TQ-BV2WL"
+            }
+          },
+          {
+            "id": "3f097554-163b-4fab-8fab-02357edeb73d",
+            "title": "Dirt Rally 2.0",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-SKVES-26RPF"
+            }
+          },
+          {
+            "id": "acb85cdb-5b39-4fab-8fab-aaeb158c5214",
+            "title": "Street Fighter V",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-ZZJE5-1IJAX"
+            }
+          },
+          {
+            "id": "125555cc-4288-4fab-8fab-f524260e0aa5",
+            "title": "Trailmakers",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-UYXGT-C1NV6"
+            }
+          },
+          {
+            "id": "9d4df9e4-a6b8-4fab-8fab-b4fa9143080a",
+            "title": "Unrailed!",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-RO3BH-0WTCO"
+            }
+          },
+          {
+            "id": "59725406-c039-4fab-8fab-03ebde867654",
+            "title": "Mages of Mystralia",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-I3HOQ-SGWBK"
+            }
+          },
+          {
+            "id": "875eda50-b01f-4fab-8fab-76409ec3ce98",
+            "title": "GRIP: Combat Racing",
+            "subTitle": "January 2020 Humble Choice",
+            "type": "steam",
+            "keyIntegrationId": "steam",
+            "redeemedAt": "2020-01-01T00:00:00.000Z",
+            "redeemable": true,
+            "giftStatus": "unassigned",
+            "expired": false,
+            "redemptionData": {
+              "keyFormatted": "FAKE1-8DKFV-3S24S"
+            }
+          }
+        ],
+        "redemptionGroups": [
+          {
+            "maxRedemptions": 9,
+            "state": "REDEEMED",
+            "options": [
+              {
+                "entitlementId": "e53224e3-3dc9-4fab-8fab-3d4d3d4df891",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "1c7c3a0c-05d5-4fab-8fab-526ed1042b1c",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "3663be9c-cc5c-4fab-8fab-30dd7afd2572",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "3f097554-163b-4fab-8fab-02357edeb73d",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "acb85cdb-5b39-4fab-8fab-aaeb158c5214",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "125555cc-4288-4fab-8fab-f524260e0aa5",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "9d4df9e4-a6b8-4fab-8fab-b4fa9143080a",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "59725406-c039-4fab-8fab-03ebde867654",
+                "eligible": false,
+                "outOfStock": false
+              },
+              {
+                "entitlementId": "875eda50-b01f-4fab-8fab-76409ec3ce98",
+                "eligible": false,
+                "outOfStock": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

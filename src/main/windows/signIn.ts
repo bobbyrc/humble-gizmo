@@ -1,5 +1,5 @@
 import { BrowserWindow, session, shell } from 'electron'
-import { checkSignedInWith } from './checkSignedInWith'
+import { checkHumbleSession, checkSignedInWith } from './checkSignedInWith'
 import type { Service } from '../../shared/types'
 import {
   PARTITIONS,
@@ -50,10 +50,23 @@ export function openSignInWindow(service: Service, parent?: BrowserWindow): Prom
 
     const contents = win.webContents
     const checkUrl = (url: string): void => {
-      if (isSignInSuccessUrl(service, url)) finish(true)
+      if (!isSignInSuccessUrl(service, url)) return
+      if (service === 'steam') {
+        finish(true)
+        return
+      }
+      // Humble's URL is only a hint; a failed check keeps the window open for the user.
+      void checkSignedIn('humble').then(
+        (ok) => {
+          if (ok) finish(true)
+        },
+        () => undefined
+      )
     }
     contents.on('did-navigate', (_e, url) => checkUrl(url))
     contents.on('did-navigate-in-page', (_e, url) => checkUrl(url))
+    // The session cookie can arrive after the page has navigated, so also check once it loads.
+    contents.on('did-finish-load', () => checkUrl(contents.getURL()))
     const openExternal = (url: string): void => {
       if (isSafeExternalUrl(url)) void shell.openExternal(url)
     }
@@ -129,6 +142,9 @@ export function refreshSession(service: Service): Promise<boolean> {
 
 /** Signed in when the status page loads directly instead of redirecting to a login page. */
 export async function checkSignedIn(service: Service): Promise<boolean> {
+  if (service === 'humble') {
+    return checkHumbleSession(session.fromPartition(PARTITIONS.humble), STATUS_URLS.humble)
+  }
   const check = (): Promise<boolean> =>
     checkSignedInWith(session.fromPartition(PARTITIONS[service]), STATUS_URLS[service])
   if (await check()) return true

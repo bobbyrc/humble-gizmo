@@ -142,6 +142,32 @@ describe('App', () => {
   })
 })
 
+describe('startup status failure', () => {
+  it('opens sign in with its own error when the status check rejects', async () => {
+    // The first call is App's startup check, the second is the sign-in screen's own check.
+    const status = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ humble: true, steam: true })
+    mockGizmo({
+      status,
+      getSettings: vi.fn(async () => ({ ...DEFAULT_SETTINGS, consentShown: true }))
+    })
+    await renderApp()
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByText("Couldn't start. Try again.")).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull())
+  })
+
+  it('still shows the startup error when settings fail to load', async () => {
+    mockGizmo({ getSettings: vi.fn(async () => Promise.reject(new Error('boom'))) })
+    await renderApp()
+    expect(await screen.findByText("Couldn't start. Try again.")).toBeTruthy()
+  })
+})
+
 describe('gizmo binding', () => {
   it('sees a mock installed after the module was imported', async () => {
     mockGizmo()
