@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 
-export type Screen = 'welcome' | 'signin' | 'review' | 'run' | 'choice' | 'history' | 'settings'
+export type Screen = 'welcome' | 'signin' | 'review' | 'run' | 'history' | 'settings'
 
 type Nav = { screen: Screen; go: (s: Screen) => void }
 

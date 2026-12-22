@@ -9,7 +9,13 @@ import { VirtualRows } from '../components/review/VirtualRows'
 import { ReviewRow } from '../components/review/ReviewRow'
 import { ColumnResizer } from '../components/review/ColumnResizer'
 import ErrorBanner from '../components/ErrorBanner'
-import { beginRunSession, isRunActive, setLastReview, takeFreshLibrary } from '../runState'
+import {
+  beginRunSession,
+  cancelRunSession,
+  isRunActive,
+  setLastReview,
+  takeFreshLibrary
+} from '../runState'
 import '../components/review/review.css'
 
 const GROUP_ORDER: ReviewGroup[] = [
@@ -229,6 +235,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
     gizmo.startRun(tickedIds).then(
       () => go('run'),
       (error: unknown) => {
+        cancelRunSession()
         setStarting(false)
         setRunError(error)
       }
@@ -275,7 +282,7 @@ export default function Review({ viewportHeight }: { viewportHeight?: number }):
             Refresh
           </Button>
           {items.length > 0 && (
-            <Button disabled={n === 0 || starting} onClick={redeem}>
+            <Button disabled={n === 0} busy={starting} onClick={redeem}>
               Redeem {n}
             </Button>
           )}

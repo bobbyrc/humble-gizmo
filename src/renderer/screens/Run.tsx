@@ -3,9 +3,9 @@ import { gizmo } from '../gizmo'
 import { useNav } from '../nav'
 import { rateLimitMessage } from '../../shared/copy'
 import { CODE_LABELS } from '../../core/steamCodes'
-import type { Outcome, RunEvent, RunSummary, Service } from '../../shared/types'
+import type { Outcome, RunEvent, RunSummary } from '../../shared/types'
 import { Button, Stamp } from '../components/ui'
-import { getRunEvents, getRunTotal, nameFor, subscribeRun } from '../runState'
+import { getRunEvents, getRunTotal, nameFor, signedOutService, subscribeRun } from '../runState'
 import '../components/run/run.css'
 
 type Finished = { id: string; outcome: Exclude<Outcome, 'pending'>; code: number | null }
@@ -74,9 +74,6 @@ function doneMessage(s: RunSummary): string {
     )
   return parts.length > 0 ? parts.join(' ') : 'Nothing was redeemed.'
 }
-
-const signedOutService = (reason: string): Service | null =>
-  reason === 'steam-signed-out' ? 'steam' : reason === 'humble-signed-out' ? 'humble' : null
 
 export default function Run(): React.JSX.Element {
   const { go } = useNav()
@@ -174,7 +171,7 @@ export default function Run(): React.JSX.Element {
             </Button>
           ) : service ? (
             <Button
-              disabled={signingIn}
+              busy={signingIn}
               onClick={() => {
                 setSigningIn(true)
                 gizmo

@@ -29,7 +29,7 @@ by hand, and without wasting keys on games they already own.
 
 Humble Gizmo redeems a person's unredeemed Humble Bundle Steam keys on Steam for them. Milestone 1
 is feature parity with castanley/humble-steam-redeem (a terminal tool): sign in to Humble and
-Steam, review the list, redeem, export a CSV of the library, claim Humble Choice picks, and
+Steam, review the list, redeem, export a CSV of the library, and
 optionally check for new keys on a schedule.
 
 Success: a non-technical person installs it, signs in and redeems their backlog without reading
@@ -48,7 +48,7 @@ anything happens, and talks to nobody but Humble and Steam. Free, open source, l
   Done) → untick anything → Redeem → a live run screen with per-game outcomes.
 - A run can take hours: Steam allows about 50 activations an hour, so the app waits and resumes on
   its own ("Continuing at 3:42 PM. You can leave this running."). The user often leaves it open.
-- Other screens: Humble Choice (claim unclaimed monthly picks), History (past outcomes and CSV
+- Other screens: History (past outcomes and CSV
   export), Settings (privacy toggles, scheduled checks, background mode, launch at login, sign out,
   delete all data).
 - Scheduled checks run in the background and only notify ("5 new games ready to redeem"); they
@@ -57,7 +57,7 @@ anything happens, and talks to nobody but Humble and Steam. Free, open source, l
 ## Capabilities and Constraints
 
 - **Irreversible actions:** revealing a key uses up its gift link; redeeming adds a game to the
-  Steam account; claiming a Choice pick uses up a pick. Each must be unmistakable and confirmed
+  Steam account. Each must be unmistakable and confirmed
   where the spec says so (export reveal-all needs a hard, typed confirmation).
 - **Never act on what the user didn't tick.** Doubtful ownership matches are shown, unticked, in
   their own group; never silently skipped.
@@ -69,7 +69,7 @@ anything happens, and talks to nobody but Humble and Steam. Free, open source, l
   are not styled by the app.
 - Spec-fixed copy lives in `src/shared/copy.ts` and must not be reworded without the owner.
 - Terminology: "redeem" (activate on Steam), "reveal" (get the key from Humble; uses up the gift
-  link), "gift link", "Humble Choice", "pick", "already own", "might already own".
+  link), "gift link", "already own", "might already own".
 - Undecided: whether game cover art appears anywhere (would add Humble/Steam CDN image loads).
 
 ## Brand Commitments

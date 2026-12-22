@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Service, Settings } from '../shared/types'
 import { gizmo } from './gizmo'
 import { NavProvider, useNav, type Screen } from './nav'
+import { signedOutService, subscribeRun } from './runState'
 import { Banner, Spinner } from './components/ui'
 import Welcome from './screens/Welcome'
 import SignIn from './screens/SignIn'
 import Review from './screens/Review'
 import Run from './screens/Run'
-import Choice from './screens/Choice'
 import History from './screens/History'
 import Settings_ from './screens/Settings'
 import './app.css'
@@ -16,7 +16,6 @@ type Status = Record<Service, boolean>
 
 const NAV_ITEMS: { label: string; screen: Screen }[] = [
   { label: 'Redeem', screen: 'review' },
-  { label: 'Humble Choice', screen: 'choice' },
   { label: 'History', screen: 'history' },
   { label: 'Settings', screen: 'settings' }
 ]
@@ -67,8 +66,6 @@ function ScreenView({
       return <Review />
     case 'run':
       return <Run />
-    case 'choice':
-      return <Choice />
     case 'history':
       return <History />
     case 'settings':
@@ -86,6 +83,17 @@ function Shell({ initialStatus }: { initialStatus: Status }): React.JSX.Element 
     statusVersion.current += 1
     setStatus((s) => ({ ...s, [service]: signedIn }))
   }, [])
+
+  // A run that stops because an account is signed out must show that account as signed out.
+  useEffect(
+    () =>
+      subscribeRun((e) => {
+        if (e.type !== 'stopped') return
+        const s = signedOutService(e.reason)
+        if (s) setAccount(s, false)
+      }),
+    [setAccount]
+  )
 
   const refresh = useCallback(async () => {
     const version = statusVersion.current

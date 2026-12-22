@@ -165,7 +165,7 @@ The existing component APIs stay unchanged unless stated. Visuals:
 | `Checkbox`                           | Native checkbox, 18×18, `accent-color: var(--carbon)`, margin 0. Label `--font-body`, gap 10px                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `Pill` (rendered as a tag)           | Rectangular: radius `--radius`, 1.5px solid border, padding 2px 8px, `--font-display` 600 13px uppercase 0.07em, line-height 1.3, `white-space: nowrap`. `warn`: `--gift` text and border on `--gift-bg`. `muted`: `--ink-2` text, `--rule-soft` border, transparent. `danger`: `--void` on `--void-bg`, `--void` border. `ok`: `--carbon` on `--carbon-copy`, `--carbon` border                                                                                                                                                                                                                                                                                                                                             |
 | `Stamp` **(new)**                    | `export function Stamp({ tone, children }: { tone: 'redeemed' \| 'owned' \| 'void'; children: React.ReactNode })` renders `<span className={`stamp stamp-${tone}`}>`. Inline-block, 2px solid currentColor plus `outline: 1px solid currentColor; outline-offset: 2px` (a double-ruled stamp), radius 3px, padding 2px 9px, `--font-display` 700 13px uppercase 0.1em, `transform: rotate(-4deg)`, opacity 0.92. Colours: redeemed `--carbon`, owned `--ink-2`, void `--void`. A `@keyframes stamp-in` (from `transform: rotate(-4deg) scale(1.14); opacity: 0` to `rotate(-4deg) scale(1); opacity: 0.92`, 160ms `cubic-bezier(0.2, 0.8, 0.2, 1)`) applies only under `.run-list .stamp` (the Run screen), never in History |
-| `Banner`                             | bg `--sheet`, 1.5px solid border in the tone colour, radius `--radius`, padding 12px 16px, flex row, gap 16, action button right. `warn`: border `--gift`, bg `--gift-bg`. `danger`: border `--void`, bg `--void-bg`. `ok`: border `--carbon`, bg `--carbon-copy`. Text `--ink`. Keeps `role="status"`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `Banner`                             | bg `--sheet`, 1.5px solid border in the tone colour, radius `--radius`, padding 12px 16px, flex row, gap 16, action button right. `warn`: border `--gift`, bg `--gift-bg`. `danger`: border `--void`, bg `--void-bg`. Text `--ink`. Keeps `role="status"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Tabs` **(new, replaces `Section`)** | See below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ConfirmDialog`                      | Scrim `--scrim`. Dialog 460px, bg `--sheet`, border-top 3px solid `--rule`, square corners, padding 24px, `--shadow-lift`. Title as H2 (danger tone dialogs colour the title `--void`). Typed-confirm input styled like Settings inputs, with a visible label "Type REVEAL to confirm". Actions row has a 1px dashed `--rule-soft` top border with 16px padding-top. Behaviour unchanged                                                                                                                                                                                                                                                                                                                                     |
 | `Spinner`                            | 16px ring: 2px solid `--rule-soft`, top border `--carbon`, 0.8s linear spin; label `--ink-2`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -199,7 +199,7 @@ export function Tabs(props: {
 
 ## Sheet primitives (`app.css`)
 
-Shared by Review, Run, Choice, History and Settings:
+Shared by Review, Run, History and Settings:
 
 - `.sheet`: bg `--sheet`, border-top 2px solid `--rule`, radius 0 0 `--radius` `--radius`.
 - `.sheet-cols`: a column-head row: `--font-display` 600 13px uppercase 0.12em `--ink-2`,
@@ -299,19 +299,8 @@ tone="redeemed"` reading "All caught up", then the existing sentence "Nothing ne
 - List: a sheet that fills the window and scrolls inside. The game being redeemed is the first row
   with a spinner and "Revealing…" / "Redeeming…"; finished rows follow, newest first, each with its
   `Stamp`. The stamp's landing animation is the signature moment.
-- Announcements: one hidden `role="status"` line speaks only when the run starts, pauses, stops or
-  finishes. Single keys are never announced; a run can have hundreds.
-
-### Humble Choice
-
-- H1 "Humble Choice". Months stacked with 28px gaps.
-- Each month: a single static coupon head (the `.tabs` look, not a tablist): month name as H2
-  inside a `--sheet`-coloured notched tab, followed on the same baseline by the pick rule ("Pick up
-  to N (k picked)" / "Claim all N games") in `.data`; then a `.sheet` of rows: checkbox + title,
-  rating right in `.data`; non-claimable rows show the "Claim on Humble" link button. Footer row:
-  1px dashed top rule, padding 14px 20px, "Claim all" link left, primary "Claim K" right.
-- Success/failed/empty states as today; empty sentence in `--ink-2` inside a `.sheet` with padding
-  32px.
+- Announcements: the focused H1 is read out when the screen opens; after that one hidden
+  `role="status"` line speaks only when the run pauses, resumes, stops or finishes. Single keys are never announced; a run can have hundreds.
 
 ### History
 
@@ -332,7 +321,8 @@ tone="redeemed"` reading "All caught up", then the existing sentence "Nothing ne
   split by dashed perforations.
 - **Row:** the name and an optional 13px `--ink-2` explanation on the left, one control on the right.
 - Accounts: each service shows "Signed in" or "Signed out" with a dot, and only the button that applies
-  (Sign out, or a primary Sign in). The rail changes at the same moment.
+  (Sign out, or a primary Sign in). The rail changes at the same moment, also when a
+  sign-out stops a run.
 - Automatic checks: Look for new keys (select), Keep running in background, Launch at login.
 - Updates: the opt-in toggle with its "(contacts GitHub)" note, then the version with "Check for updates now".
 - Your data: the no-keychain notice when it applies, and Delete all local data (`danger`).

@@ -49,7 +49,9 @@ describe('SignIn', () => {
     expect(signInButton('Humble Bundle').disabled).toBe(false)
     expect(signInButton('Steam').disabled).toBe(false)
     fireEvent.click(signInButton('Humble Bundle'))
-    await waitFor(() => expect(signInButton('Humble Bundle').disabled).toBe(true))
+    await waitFor(() =>
+      expect(signInButton('Humble Bundle').getAttribute('aria-disabled')).toBe('true')
+    )
     expect(signInButton('Steam').disabled).toBe(false)
     await act(async () => finish(true))
   })

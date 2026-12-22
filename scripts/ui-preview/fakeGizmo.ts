@@ -1,7 +1,6 @@
 import type { GizmoApi, LibraryProgress } from '../../src/shared/ipc'
 import {
   DEFAULT_SETTINGS,
-  type ChoiceMonth,
   type HumbleKey,
   type KeyRecord,
   type Outcome,
@@ -163,50 +162,6 @@ function history(): KeyRecord[] {
   })
 }
 
-function choiceMonths(): ChoiceMonth[] {
-  const ratings = [0.93, 0.88, 0.81, 0.76, 0.95, 0.7, 0.84, 0.9]
-  const texts = [
-    'Very Positive',
-    'Very Positive',
-    'Very Positive',
-    'Mostly Positive',
-    'Overwhelmingly Positive',
-    'Mixed',
-    'Very Positive',
-    'Very Positive'
-  ]
-  const games = (n: number, off: number, claim: boolean): ChoiceMonth['games'] =>
-    Array.from({ length: n }, (_, i) => ({
-      identifier: `choice_${off}_${i}`,
-      title: NAMES[(off + i) % NAMES.length],
-      rating: i === 5 ? null : { text: texts[i % 8], percent: ratings[i % 8] },
-      claimable: claim && i !== 6,
-      gamekey: 'CHOICEKEY' + off
-    }))
-  return [
-    {
-      gamekey: 'CHOICEKEY1',
-      name: 'Humble Choice — March 2020',
-      choiceUrl: 'https://www.humblebundle.com/subscription/march-2020',
-      created: '2020-03-02T18:00:00Z',
-      usesChoices: true,
-      choicesRemaining: 3,
-      parentIdentifier: 'march_2020',
-      games: games(8, 3, true)
-    },
-    {
-      gamekey: 'CHOICEKEY2',
-      name: 'Humble Choice — June 2022',
-      choiceUrl: 'https://www.humblebundle.com/subscription/june-2022',
-      created: '2022-06-03T18:00:00Z',
-      usesChoices: false,
-      choicesRemaining: 0,
-      parentIdentifier: 'june_2022',
-      games: games(6, 20, true)
-    }
-  ]
-}
-
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 export function fakeGizmo(scenario: string): GizmoApi {
@@ -303,15 +258,8 @@ export function fakeGizmo(scenario: string): GizmoApi {
         progressListeners.delete(cb)
       }
     },
-    listChoiceMonths: async () => {
-      if (scenario === 'choice-locked') return { months: [], locked: 4 }
-      if (scenario === 'choice-partial') return { months: choiceMonths().slice(0, 1), locked: 2 }
-      return { months: choiceMonths(), locked: 0 }
-    },
-    claimChoices: async () => {
-      await sleep(500)
-      return { failed: [] }
-    },
+    listChoiceMonths: async () => ({ months: [], locked: 0 }),
+    claimChoices: async () => ({ failed: [] }),
     openExternal: async () => undefined,
     history: async () => history(),
     exportCsv: async () => ({ saved: false }),

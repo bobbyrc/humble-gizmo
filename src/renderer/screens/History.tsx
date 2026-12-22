@@ -170,7 +170,7 @@ export default function History(): React.JSX.Element {
             <Button variant="secondary" disabled={exporting} onClick={closeExport}>
               {savedPath !== null ? 'Close' : 'Cancel'}
             </Button>
-            <Button disabled={nothingToExport || exporting} onClick={onExportClick}>
+            <Button disabled={nothingToExport} busy={exporting} onClick={onExportClick}>
               Save CSV file…
             </Button>
           </div>

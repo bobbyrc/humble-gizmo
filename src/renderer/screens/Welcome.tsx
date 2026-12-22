@@ -37,7 +37,7 @@ export default function Welcome(): React.JSX.Element {
       </div>
       <p className="muted small welcome-note">You can change this any time in Settings.</p>
       <div className="welcome-actions">
-        <Button disabled={busy} onClick={() => void onContinue()}>
+        <Button busy={busy} onClick={() => void onContinue()}>
           Continue
         </Button>
       </div>

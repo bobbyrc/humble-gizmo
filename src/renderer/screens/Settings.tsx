@@ -198,7 +198,7 @@ export default function Settings({
             >
               <Button
                 variant={signedIn ? 'secondary' : 'primary'}
-                disabled={accountBusy === service}
+                busy={accountBusy === service}
                 onClick={() => void changeAccount(service, !signedIn)}
               >
                 {signedIn ? 'Sign out' : 'Sign in'}
@@ -293,11 +293,7 @@ export default function Settings({
           }
         >
           <span className="settings-actions">
-            <Button
-              variant="secondary"
-              disabled={check === 'checking'}
-              onClick={() => void checkNow()}
-            >
+            <Button variant="secondary" busy={check === 'checking'} onClick={() => void checkNow()}>
               {CHECK_UPDATES_NOW}
             </Button>
             {check === 'available' && (

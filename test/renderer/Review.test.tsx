@@ -249,6 +249,20 @@ describe('Review', () => {
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy()
   })
 
+  it('lets Redeem start a run again after startRun failed once', async () => {
+    const api = mockGizmo({
+      buildReview: vi.fn(async () => [item(1)]),
+      startRun: vi.fn().mockRejectedValueOnce(new Error('nope')).mockResolvedValue(undefined)
+    })
+    renderReview()
+    fireEvent.click(await screen.findByRole('button', { name: 'Redeem 1' }))
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy()
+    expect(isRunActive()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Redeem 1' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('run'))
+    expect(api.startRun).toHaveBeenCalledTimes(2)
+  })
+
   it('header checkbox ticks the tickable items of its group only', async () => {
     mockGizmo({
       buildReview: vi.fn(async () => [

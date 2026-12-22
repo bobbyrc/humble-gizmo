@@ -266,4 +266,17 @@ describe('History', () => {
       'https://github.com/bobbyrc/humble-gizmo/releases'
     )
   })
+
+  it('keeps focus on Save while its export is pending and ignores a second click', async () => {
+    const api = mockGizmo({ exportCsv: vi.fn(() => new Promise<never>(() => undefined)) })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    saveBtn().focus()
+    fireEvent.click(saveBtn())
+    await waitFor(() => expect(saveBtn().getAttribute('aria-disabled')).toBe('true'))
+    expect(document.activeElement).toBe(saveBtn())
+    fireEvent.click(saveBtn())
+    expect(api.exportCsv).toHaveBeenCalledTimes(1)
+  })
 })

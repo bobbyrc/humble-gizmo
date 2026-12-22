@@ -209,11 +209,6 @@ components:
     textColor: '{colors.ink}'
     rounded: '{rounded.sm}'
     padding: '12px 16px'
-  banner-ok:
-    backgroundColor: '{colors.carbon-copy}'
-    textColor: '{colors.ink}'
-    rounded: '{rounded.sm}'
-    padding: '12px 16px'
   tab:
     backgroundColor: '{colors.tab}'
     textColor: '{colors.ink-2}'
@@ -347,7 +342,7 @@ A two-hue wallet: carrier navy and carbon purple on stock white, with void red a
 - **Display** (700 italic, 38px, line-height 1.05, +0.01em, uppercase): Page H1 only, e.g. "Ready to redeem 140". Italic is the forward slant of the wallet and is reserved for this one role.
 - **Headline** (700, 24px, line-height 1.1, +0.02em, uppercase): Page H2 content and dialog titles.
 - **Title** (700, 20px, line-height 1.1, +0.02em, uppercase): Settings group heads and sign-in card names.
-- **Tab** (600, 15px, line-height 1.2, +0.08em, uppercase): Coupon-head labels on the Review and Choice tabs.
+- **Tab** (600, 15px, line-height 1.2, +0.08em, uppercase): Coupon-head labels on the Review tabs.
 - **Nav** (600, 16px, line-height 1.2, +0.1em, uppercase): Rail navigation and the account label.
 - **Button** (600, 16px, line-height 1, +0.08em, uppercase): Every button except text links.
 - **Label** (600, 13px, line-height 1.4, +0.12em, uppercase): Column heads and the rail's small wordmark line.
@@ -357,7 +352,6 @@ A two-hue wallet: carrier navy and carbon purple on stock white, with void red a
 - **Link** (600, 14px, line-height 1.5, Libre Franklin): Underlined text links.
 - **Data** (400, 13px, line-height 1.4, Courier Prime, tabular): From column, dates, and run attempts.
 - **Numeral** (700, 24px in tallies, 14px in tab counts, Courier Prime): Counts.
-- **One-off sizes:** Choice month names (700, 18px) sit inside their own cards; they are not a new tier of the scale.
 
 ### Named Rules
 
@@ -400,7 +394,7 @@ Flat by default. Sheets, rows, tabs and inputs have no shadow; depth comes from 
 
 Nearly square. Corners are 2px on every control, pill, banner, input and sheet bottom; stamps are 3px; dialogs are square. The character comes from cuts and rules, not from curves.
 
-- **Notch:** A 10px diagonal cut on the top-right corner of each coupon head (Review tabs and Choice month names) and the top-left corner of the active nav item. The Review tab panel carries an 18px circular bite at its top and bottom edges, painted in the ground colour, that reads as a torn coupon stub. The bites only read correctly on the ground colour, so they must not be placed over a non-ground surface.
+- **Notch:** A 10px diagonal cut on the top-right corner of each coupon head (the Review tabs) and the top-left corner of the active nav item. The Review tab panel carries an 18px circular bite at its top and bottom edges, painted in the ground colour, that reads as a torn coupon stub. The bites only read correctly on the ground colour, so they must not be placed over a non-ground surface.
 - **Stub:** The first 64px of the Review sheet is tinted (Carbon Copy blended 60% into Coupon White) and separated from the rows by a 1px dashed vertical line.
 - **Tear line:** 1px dashed Perforation Grey between rows, under the dialog actions and between settings entries.
 - **Borders:** 1.5px on buttons (secondary and danger), pills, banners, the progress bar and inputs; 2px on sheet and card top rules; 3px on the dialog top rule.
@@ -411,7 +405,7 @@ Nearly square. Corners are 2px on every control, pill, banner, input and sheet b
 
 **The Tear Line Rule.** Rows are separated by dashed perforations, never solid lines. A vertical tear line marks a stub: the Review sheet's, at 64px, and the Run strip's tallies.
 
-**The Notch Rule.** Only coupon heads (Review tabs and Choice month names) and the active nav item take a cut corner. Sheets, cards, dialogs and buttons stay square so the notch keeps its meaning.
+**The Notch Rule.** Only coupon heads (the Review tabs) and the active nav item take a cut corner. Sheets, cards, dialogs and buttons stay square so the notch keeps its meaning.
 
 ## Components
 
@@ -443,7 +437,7 @@ Components are plain and dense: they state what happens and what it costs, and t
 ### Banners
 
 - **Shape:** Full-width flex row, 1.5px border in the tone colour, 2px radius, 12px by 16px padding, optional secondary action at the right.
-- **Tones:** warn (Gift Amber on Gift Cream), danger (Void Red on Void Blush), ok (Carbon Purple on Carbon Copy). Each is a polite live region with role status.
+- **Tones:** warn (Gift Amber on Gift Cream) and danger (Void Red on Void Blush). Each is a polite live region with role status.
 
 ### Coupon Heads (Tabs)
 
