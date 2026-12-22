@@ -78,7 +78,7 @@ Steam:
 - [ ] Humble Choice months with games left to pick show a note above the list, and their unpicked
       games are not listed.
 - [ ] The library count matches the number of items on Humble's library page.
-- [ ] Games already owned on Steam under the same name are in Owned, unticked.
+- [ ] Games already owned on Steam under the same name are in Owned, unticked. So is owned DLC.
 - [ ] Unrevealed keys that were given away or have expired are not listed. They are still in the CSV export.
 - [ ] A key marked "not available on Humble" is unticked and its checkbox cannot be ticked.
 

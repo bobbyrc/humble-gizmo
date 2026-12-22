@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { classifyOwnership } from '../../src/core/ownership'
 import type { HttpClient } from '../../src/main/net/httpClient'
 import {
   WebTokenOwnedNames,
@@ -12,9 +13,15 @@ import {
   steamIdFromLoginCookie
 } from '../../src/main/steam/steamId'
 import { ServiceChangedError, SessionExpiredError } from '../../src/shared/errors'
+import type { HumbleKey } from '../../src/shared/types'
 
 type Res = { status: number; body: string }
-type Call = { method: 'GET' | 'POST'; url: string; form?: [string, string][] }
+type Call = {
+  method: 'GET' | 'POST'
+  url: string
+  form?: [string, string][]
+  headers?: Record<string, string>
+}
 
 const STORE = 'https://store.steampowered.com'
 const ID = '76561198000000001'
@@ -27,8 +34,8 @@ class FakeHttp implements HttpClient {
     steamLoginSecure: `${ID}%7C%7C${TOKEN}`
   }
   constructor(private handler: (call: Call) => Res) {}
-  async get(url: string): Promise<Res> {
-    const call: Call = { method: 'GET', url }
+  async get(url: string, headers?: Record<string, string>): Promise<Res> {
+    const call: Call = { method: 'GET', url, headers }
     this.calls.push(call)
     return this.handler(call)
   }
@@ -49,6 +56,38 @@ const ok = (body: unknown): Res => ({ status: 200, body: JSON.stringify(body) })
 const names = (m: [number, string][]): OwnedNamesSource => ({ fetch: async () => new Map(m) })
 const ownedList = (games: { appid: number; name?: string }[], gameCount = games.length): Res =>
   ok({ response: { game_count: gameCount, games } })
+const appIds = (ids: unknown): Res => ok({ rgWishlist: [], rgOwnedApps: ids })
+const askedIds = (c: Call): number[] =>
+  JSON.parse(new URL(c.url).searchParams.get('input_json') ?? '').ids.map(
+    (i: { appid: number }) => i.appid
+  )
+const isLookup = (c: Call): boolean => c.url.includes('/IStoreBrowseService/GetItems/')
+// Shapes seen live: a hidden app comes back with `appid: 0`, so only `id` says which one it was.
+const item = (id: number, name: string, type = 4): object => ({
+  item_type: 0,
+  id,
+  success: 1,
+  visible: true,
+  name,
+  appid: id,
+  type
+})
+const hidden = (id: number): object => ({
+  item_type: 0,
+  id,
+  success: 15,
+  visible: false,
+  name: '',
+  appid: 0
+})
+const items = (list: object[]): Res => ok({ response: { store_items: list } })
+/** Steam as the app sees it: GetOwnedGames, then the app ids, then the name lookups. */
+const steamWith =
+  (games: Res, ids: Res, lookup: (asked: number[], c: Call) => Res = () => items([])) =>
+  (c: Call): Res => {
+    if (c.url === `${STORE}/dynamicstore/userdata/`) return ids
+    return isLookup(c) ? lookup(askedIds(c), c) : games
+  }
 const failing = (e: unknown): OwnedNamesSource => ({
   fetch: async () => {
     throw e
@@ -215,22 +254,23 @@ describe('SteamApi.registerKey', () => {
 })
 
 describe('WebTokenOwnedNames', () => {
-  // Steam's store answers its old token address with an HTML page, so only the list is requested.
-  it('uses the login cookie token and steamid in one request, mapping appid and name', async () => {
-    const http = new FakeHttp((c) =>
-      c.url.startsWith(STORE)
-        ? { status: 200, body: '<!DOCTYPE html><title>Store</title>' }
-        : ownedList([
-            { appid: 10, name: 'Ten' },
-            { appid: 11, name: 'Eleven' }
-          ])
+  it('sends the login cookie token and steamid, mapping appid and name', async () => {
+    const http = new FakeHttp(
+      steamWith(
+        ownedList([
+          { appid: 10, name: 'Ten' },
+          { appid: 11, name: 'Eleven' }
+        ]),
+        appIds([10, 11])
+      )
     )
     const result = await new WebTokenOwnedNames(http).fetch()
     expect([...result]).toEqual([
       [10, 'Ten'],
       [11, 'Eleven']
     ])
-    expect(http.calls).toHaveLength(1)
+    // Both apps are already named, so there is nothing to look up.
+    expect(http.calls).toHaveLength(2)
     const u = new URL(http.calls[0].url)
     expect(u.origin + u.pathname).toBe(
       'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/'
@@ -264,7 +304,7 @@ describe('WebTokenOwnedNames', () => {
       appid: i,
       name: i === 0 ? undefined : `G${i}`
     }))
-    const http = new FakeHttp(() => ownedList(games))
+    const http = new FakeHttp(steamWith(ownedList(games), appIds([1, 2])))
     expect((await new WebTokenOwnedNames(http).fetch()).size).toBe(19)
   })
 
@@ -299,11 +339,167 @@ describe('WebTokenOwnedNames', () => {
   })
 })
 
+describe('WebTokenOwnedNames, apps GetOwnedGames leaves out', () => {
+  const game = ownedList([{ appid: 1, name: 'Game' }])
+  const nameAll = (asked: number[]): Res => items(asked.map((id) => item(id, `App ${id}`)))
+
+  it('adds the names of the other owned apps, with no token or steamid in that URL', async () => {
+    const http = new FakeHttp(steamWith(game, appIds([1, 2, 3]), nameAll))
+    const result = await new WebTokenOwnedNames(http).fetch()
+    expect([...result]).toEqual([
+      [1, 'Game'],
+      [2, 'App 2'],
+      [3, 'App 3']
+    ])
+    const lookups = http.calls.filter(isLookup)
+    expect(lookups.map(askedIds)).toEqual([[2, 3]])
+    expect(new URL(lookups[0].url).origin).toBe('https://api.steampowered.com')
+    expect(lookups[0].url).not.toMatch(/pay-load|7656/)
+  })
+
+  it('asks for the app ids past the HTTP cache', async () => {
+    const http = new FakeHttp(steamWith(game, appIds([1])))
+    await new WebTokenOwnedNames(http).fetch()
+    const call = http.calls.find((c) => c.url.includes('userdata'))
+    expect(call?.headers).toEqual({ 'Cache-Control': 'no-cache' })
+  })
+
+  it('accepts a listed game that is missing from the app ids (a played free game)', async () => {
+    const http = new FakeHttp(steamWith(game, appIds([2]), nameAll))
+    expect([...(await new WebTokenOwnedNames(http).fetch()).keys()]).toEqual([1, 2])
+  })
+
+  it('leaves out demos, betas and adverts, and keeps every other type', async () => {
+    const types = [0, 1, 2, 3, 4, 6, 11, 12, 13, 14]
+    const ids = types.map((t) => 100 + t)
+    const http = new FakeHttp(
+      steamWith(game, appIds(ids), (asked) =>
+        items(asked.map((id) => item(id, `Type ${id - 100}`, id - 100)))
+      )
+    )
+    const result = await new WebTokenOwnedNames(http).fetch()
+    expect(types.filter((t) => result.has(100 + t))).toEqual([0, 2, 3, 4, 6, 11, 13])
+  })
+
+  it('an owned demo does not make a key for the game of the same name owned', async () => {
+    const http = new FakeHttp(
+      steamWith(game, appIds([1, 2, 3]), () => items([item(2, 'Sable', 1), item(3, 'Kiln', 4)]))
+    )
+    const owned = { names: await new WebTokenOwnedNames(http).fetch() }
+    const key = (name: string): HumbleKey => ({ name }) as HumbleKey
+    expect(classifyOwnership(key('Sable'), owned).ownership).toBe('not_owned')
+    expect(classifyOwnership(key('Kiln'), owned).ownership).toBe('owned')
+  })
+
+  it('tolerates an app Steam says has no public page', async () => {
+    const http = new FakeHttp(
+      steamWith(game, appIds([1, 2, 3]), () => items([item(2, 'Two'), hidden(3)]))
+    )
+    expect([...(await new WebTokenOwnedNames(http).fetch()).keys()]).toEqual([1, 2])
+  })
+
+  it('asks in batches of at most 200 and covers every app', async () => {
+    const ids = Array.from({ length: 1001 }, (_, i) => i + 2)
+    const http = new FakeHttp(steamWith(game, appIds(ids), nameAll))
+    const result = await new WebTokenOwnedNames(http).fetch()
+    expect(result.size).toBe(1002)
+    const asked = http.calls.filter(isLookup).map(askedIds)
+    expect(asked.map((a) => a.length)).toEqual([200, 200, 200, 200, 200, 1])
+    expect(asked.flat()).toEqual(ids)
+  })
+
+  it('fails the whole load when only a late batch fails, after one retry of that batch', async () => {
+    const ids = Array.from({ length: 1001 }, (_, i) => i + 2)
+    const http = new FakeHttp(
+      steamWith(game, appIds(ids), (asked) =>
+        asked.length === 1 ? { status: 500, body: '' } : nameAll(asked)
+      )
+    )
+    await expect(new WebTokenOwnedNames(http).fetch()).rejects.toThrow('HTTP 500')
+    const asked = http.calls.filter(isLookup).map((c) => askedIds(c).length)
+    expect(asked).toEqual([200, 200, 200, 200, 200, 1, 1])
+  })
+
+  it('asks again for an app Steam could not find, so a passing miss is not kept', async () => {
+    let n = 0
+    const http = new FakeHttp(
+      steamWith(game, appIds([2]), () => items([n++ === 0 ? hidden(2) : item(2, 'Two')]))
+    )
+    const source = new WebTokenOwnedNames(http)
+    expect((await source.fetch()).has(2)).toBe(false)
+    expect((await source.fetch()).get(2)).toBe('Two')
+  })
+
+  it('looks each name up once, but reads the owned apps every time', async () => {
+    let ids = [1, 2, 3]
+    const http = new FakeHttp((c) =>
+      steamWith(game, appIds(ids), (asked) =>
+        items(asked.map((id) => item(id, `App ${id}`, id === 3 ? 1 : 4)))
+      )(c)
+    )
+    const source = new WebTokenOwnedNames(http)
+    await source.fetch()
+    ids = [1, 4]
+    expect([...(await source.fetch()).keys()]).toEqual([1, 4])
+    ids = [1, 2, 3, 4]
+    expect([...(await source.fetch()).keys()]).toEqual([1, 2, 4])
+    expect(http.calls.filter(isLookup).map(askedIds)).toEqual([[2, 3], [4]])
+  })
+
+  const badAnswers: [string, Res][] = [
+    ['HTTP 500', { status: 500, body: '' }],
+    ['HTTP 403', { status: 403, body: '' }],
+    ['a web page', { status: 200, body: '<!DOCTYPE html>' }],
+    ['an app missing from the answer', items([item(2, 'Two')])],
+    ['an unknown result code', items([item(2, 'Two'), { ...hidden(3), success: 2 }])],
+    ['a named app without a name', items([item(2, 'Two'), item(3, '')])]
+  ]
+  it.each(badAnswers)('retries a lookup once after %s', async (_, bad) => {
+    let n = 0
+    const http = new FakeHttp(
+      steamWith(game, appIds([2, 3]), (asked) => (n++ === 0 ? bad : nameAll(asked)))
+    )
+    expect((await new WebTokenOwnedNames(http).fetch()).size).toBe(3)
+    expect(n).toBe(2)
+  })
+
+  it.each(badAnswers)('fails when the retry also gets %s', async (_, bad) => {
+    let n = 0
+    const http = new FakeHttp(steamWith(game, appIds([2, 3]), () => (n++, bad)))
+    const err = await new WebTokenOwnedNames(http).fetch().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(Error)
+    // No sign-in is involved in the lookup, so signing in again would not help.
+    expect(err).not.toBeInstanceOf(SessionExpiredError)
+    expect(n).toBe(2)
+  })
+
+  it('an empty or wrongly shaped app list is ServiceChangedError', async () => {
+    for (const ids of [appIds([]), appIds({}), appIds(['1']), ok({}), ok([])]) {
+      const http = new FakeHttp(steamWith(game, ids))
+      await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(ServiceChangedError)
+    }
+  })
+
+  it('an empty app list after Steam dropped the login cookie is session expired', async () => {
+    const http: FakeHttp = new FakeHttp((c) => {
+      if (c.url.includes('userdata')) http.cookies.steamLoginSecure = undefined
+      return steamWith(game, appIds([]))(c)
+    })
+    await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(SessionExpiredError)
+  })
+
+  it('a redirect or refusal of the app list is session expired', async () => {
+    for (const status of [0, 302, 401, 403]) {
+      const http = new FakeHttp(steamWith(game, { status, body: '' }))
+      await expect(new WebTokenOwnedNames(http).fetch()).rejects.toBeInstanceOf(SessionExpiredError)
+    }
+  })
+})
+
 describe('createOwnedNamesSource', () => {
   it('reads names through the web token', async () => {
-    const http = new FakeHttp(() => ownedList([{ appid: 1, name: 'A' }]))
+    const http = new FakeHttp(steamWith(ownedList([{ appid: 1, name: 'A' }]), appIds([1])))
     const result = await createOwnedNamesSource(http).fetch()
     expect(result.get(1)).toBe('A')
-    expect(http.calls).toHaveLength(1)
   })
 })
