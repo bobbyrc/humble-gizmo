@@ -101,6 +101,7 @@ describe('parseListPage', () => {
           revealedKey: FAKE_KEY,
           isGift: false,
           isExpired: false,
+          redeemable: false,
           bundle: 'Bundle One'
         }
       ]
@@ -129,7 +130,8 @@ describe('parseListPage', () => {
       isSteam: true,
       revealedKey: null,
       isGift: true,
-      isExpired: true
+      isExpired: true,
+      redeemable: false
     })
   })
 
@@ -184,6 +186,17 @@ describe('parseListPage', () => {
   })
 })
 
+describe('toKey redeemable', () => {
+  it('maps true, false and a missing flag (false)', () => {
+    const redeemableOf = (over: Record<string, unknown>): boolean | undefined =>
+      parseListPage(listing([item({ entitlements: { keys: [key(over)] } })])).rows[0].keys[0]
+        .redeemable
+    expect(redeemableOf({ redeemable: true })).toBe(true)
+    expect(redeemableOf({ redeemable: false })).toBe(false)
+    expect(redeemableOf({})).toBe(false)
+  })
+})
+
 describe('parseGroupPage', () => {
   const groupPath = `/home/library/group/${GROUP}`
 
@@ -229,6 +242,7 @@ describe('parseGroupPage', () => {
         revealedKey: FAKE_KEY,
         isGift: false,
         isExpired: false,
+        redeemable: false,
         bundle: 'Bundle Page'
       }
     ])

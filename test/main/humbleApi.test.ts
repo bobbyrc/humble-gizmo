@@ -196,6 +196,7 @@ const hk = (n: number): HumbleKey => ({
   revealedKey: null,
   isGift: false,
   isExpired: false,
+  redeemable: true,
   bundle: 'Bundle'
 })
 
@@ -378,6 +379,12 @@ describe('revealKey', () => {
     http.revealName = 'redeemEntitlementActionOld'
     await expect(apiFor(http).revealKey(hk(1))).rejects.toBeInstanceOf(ServiceChangedError)
     expect(http.revealPosts()).toHaveLength(0)
+  })
+
+  it('never sends a reveal for a key Humble will not reveal', async () => {
+    const http = library()
+    expect(await apiFor(http).revealKey({ ...hk(1), redeemable: false })).toBeNull()
+    expect(http.calls).toHaveLength(0)
   })
 
   it('refuses a key path that does not look like Humble', async () => {

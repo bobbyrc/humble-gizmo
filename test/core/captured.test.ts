@@ -86,6 +86,17 @@ describe.skipIf(!hasFile('library.json'))('captured library', () => {
     expect(blocked.some((k) => listed.has(k.id))).toBe(false)
   })
 
+  it('every unrevealed Steam key Humble will not reveal is absent or untickable', () => {
+    const keys = keysOf()
+    const review = buildReviewList(keys, { names: new Map() }, new Map())
+    for (const k of keys) {
+      if (!k.isSteam || k.revealedKey !== null || k.redeemable) continue
+      const item = review.find((i) => i.key.id === k.id)
+      if (item) expect(item).toMatchObject({ ticked: false, tickable: false })
+      else expect(k.isGift || k.isExpired).toBe(true)
+    }
+  })
+
   it('library.json has no leaks', () => {
     expect(hasLeaks(text(), new Set())).toBe(false)
   })

@@ -67,7 +67,7 @@ const BUNDLES = [
   'Humble Tabletop Bundle'
 ]
 let seq = 0
-function key(name: string, i: number, revealed: boolean): HumbleKey {
+function key(name: string, i: number, revealed: boolean, redeemable = true): HumbleKey {
   const n = seq++
   const machineName = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + (n % 3)
   return {
@@ -80,6 +80,7 @@ function key(name: string, i: number, revealed: boolean): HumbleKey {
     revealedKey: revealed ? `A${n}B2C-D3E4F-G5H6J` : null,
     isGift: false,
     isExpired: false,
+    redeemable,
     bundle: BUNDLES[i % BUNDLES.length]
   }
 }
@@ -91,12 +92,14 @@ function buildReview(): ReviewItem[] {
   const add = (
     count: number,
     group: ReviewGroup,
-    f: (j: number) => Partial<ReviewItem> & { revealed?: boolean; name?: string }
+    f: (
+      j: number
+    ) => Partial<ReviewItem> & { revealed?: boolean; name?: string; redeemable?: boolean }
   ): void => {
     for (let j = 0; j < count; j++, i++) {
-      const { revealed, name, ...rest } = f(j)
+      const { revealed, name, redeemable, ...rest } = f(j)
       out.push({
-        key: key(name ?? NAMES[i % NAMES.length], i, revealed ?? false),
+        key: key(name ?? NAMES[i % NAMES.length], i, revealed ?? false, redeemable ?? true),
         group,
         ticked: false,
         tickable: true,
@@ -120,6 +123,11 @@ function buildReview(): ReviewItem[] {
     tickable: j >= 3
   }))
   add(40, 'done_before', () => ({ tickable: false, revealed: true }))
+  add(1, 'will_redeem', () => ({
+    tickable: false,
+    redeemable: false,
+    reasons: ['unavailable']
+  }))
   return out
 }
 

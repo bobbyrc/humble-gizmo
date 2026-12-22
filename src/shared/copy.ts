@@ -6,6 +6,7 @@ export const UPDATE_TOGGLE = 'Check for updates automatically';
 export const UPDATE_TOGGLE_NOTE = '(contacts GitHub)';
 export const CHECK_UPDATES_NOW = 'Check for updates now';
 export const UNREVEALED_LABEL = 'uses up its gift link';
+export const UNAVAILABLE_LABEL = 'not available on Humble';
 export const NOT_AFFILIATED = 'Not affiliated with Humble Bundle or Valve.';
 export const serviceChanged = (s: 'Humble' | 'Steam') => `${s} changed something — check for an update.`;
 export const rateLimitMessage = (time: string) =>
@@ -21,3 +22,7 @@ export const unpickedMonthsNote = (n: number) =>
   n === 1
     ? '1 Humble Choice month has games left to pick. Choose them on the Humble website, then press Refresh.'
     : `${n} Humble Choice months have games left to pick. Choose them on the Humble website, then press Refresh.`;
+export const notRevealedNote = (n: number) =>
+  n === 1
+    ? "1 key couldn't be revealed. Its key column is empty in the file."
+    : `${n} keys couldn't be revealed. Their key column is empty in the file.`;

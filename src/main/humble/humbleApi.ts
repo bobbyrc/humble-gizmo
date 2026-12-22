@@ -343,6 +343,7 @@ export class HumbleApi {
   /**
    * Reveals one key on Humble. IRREVERSIBLE on a real account: a reveal uses up the key.
    * - A key that is already revealed, or that must not be revealed, is answered without a POST.
+   * - A key with redeemable false is never sent to Humble at all: it answers null.
    * - The reveal POST is sent once. Only "action not found" (nothing ran) allows a second one.
    * - Any answer we cannot read, or a lost connection, is RevealUnknownError: never retry it.
    */
@@ -350,6 +351,7 @@ export class HumbleApi {
     if (!REVEAL_PATH.test(k.libraryPath) || !KEY_ID.test(k.id)) {
       throw new ServiceChangedError('humble', 'reveal')
     }
+    if (!k.redeemable) return null
     let staleId: string | null = null
     for (;;) {
       const page = await this.readPage(k.libraryPath, 'key page')

@@ -21,7 +21,7 @@ export type GizmoApi = {
   onLibraryProgress(cb: (p: LibraryProgress) => void): () => void; // returns unsubscribe
   openExternal(url: string): Promise<void>;        // only humblebundle.com / steampowered.com / github.com release URLs
   history(): Promise<KeyRecord[]>;
-  exportCsv(opts: ExportOptions & { revealAll: boolean; withOwnership: boolean }): Promise<{ saved: boolean; path?: string }>;
+  exportCsv(opts: ExportOptions & { revealAll: boolean; withOwnership: boolean }): Promise<{ saved: boolean; path?: string; notRevealed?: number }>; // notRevealed: keys left without key text by a reveal-all
   deleteAllData(): Promise<void>;
   checkForUpdatesNow(): Promise<'none' | 'available' | 'error'>;
   storageEncrypted(): Promise<boolean>;

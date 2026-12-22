@@ -8,6 +8,7 @@ export type HumbleKey = {
   revealedKey: string | null;
   isGift: boolean;          // given away through a gift link
   isExpired: boolean;
+  redeemable: boolean;      // false: Humble will not reveal it, so never ask
   bundle?: string;          // the purchase it came from
 };
 export type Ownership = 'owned' | 'maybe' | 'not_owned';
@@ -19,7 +20,7 @@ export type KeyRecord = {
   runId: string; updatedAt: string; // ISO 8601
 };
 export type ReviewGroup = 'will_redeem' | 'maybe_owned' | 'owned' | 'failed_before' | 'done_before';
-export type ReviewReason = 'duplicate' | 'unrevealed' | 'terminal_error' | 'retryable_error';
+export type ReviewReason = 'duplicate' | 'unrevealed' | 'terminal_error' | 'retryable_error' | 'unavailable';
 export type ReviewItem = {
   key: HumbleKey; group: ReviewGroup; ticked: boolean; tickable: boolean;
   reasons: ReviewReason[]; matchedName?: string;

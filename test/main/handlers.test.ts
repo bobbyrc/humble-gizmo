@@ -35,7 +35,8 @@ const humbleKey = (
   isSteam: true,
   revealedKey,
   isGift: false,
-  isExpired: false
+  isExpired: false,
+  redeemable: true
 })
 // Copies, as HumbleApi returns fresh keys: exports mutate revealedKey on them.
 const library = (...keys: HumbleKey[]): Library => ({
@@ -363,7 +364,7 @@ describe('history and export', () => {
     expect(platform.written[0].data).toContain(GOOD_KEY)
   })
 
-  it('a failure on the second of three keys writes the first key and rejects', async () => {
+  it('a failure on the second of three keys writes the first key and counts the rest', async () => {
     humble.loadLibrary.mockResolvedValue(
       library(
         humbleKey('a1', 'Alpha', 'm1', null),
@@ -375,16 +376,83 @@ describe('history and export', () => {
       .mockResolvedValueOnce(GOOD_KEY)
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue('DDDDD-EEEEE-FFFFF')
-    await expect(make().exportCsv(opts)).rejects.toThrow('GIZMO_ERR:')
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 2 })
     expect(humble.revealKey).toHaveBeenCalledTimes(2)
     expect(platform.written).toHaveLength(1)
     expect(platform.written[0].data).toContain(GOOD_KEY)
     expect(keys.get('a1')).toMatchObject({ revealedKey: GOOD_KEY })
   })
 
+  it('gifted and expired keys are not counted as not revealed', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(
+        { ...humbleKey('c3', 'Gifted', 'm3', null), isGift: true },
+        { ...humbleKey('d4', 'Expired', 'm4', null), isExpired: true },
+        humbleKey('b2', 'Beta', 'm2', null)
+      )
+    )
+    humble.revealKey.mockRejectedValueOnce(new Error('network'))
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(platform.written[0].data.split('\r\n').filter(Boolean)).toHaveLength(4)
+  })
+
+  it('never sends a non-redeemable key and counts it as not revealed', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(
+        { ...humbleKey('c3', 'NoRedeem', 'm3', null), redeemable: false },
+        humbleKey('b2', 'Beta', 'm2', null)
+      )
+    )
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(humble.revealKey).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'c3' }))
+  })
+
+  it('exports a non-redeemable key that has text, without counting it', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library({ ...humbleKey('c3', 'NoRedeem', 'm3', GOOD_KEY), redeemable: false })
+    )
+    const res = await make().exportCsv(opts)
+    expect(res).toStrictEqual({ saved: true, path: '/tmp/out.csv' })
+    expect(platform.written[0].data).toContain(GOOD_KEY)
+    expect(humble.revealKey).not.toHaveBeenCalled()
+  })
+
+  it('keeps the text a run saved when an earlier reveal of the export fails', async () => {
+    humble.loadLibrary.mockResolvedValue(library(humbleKey('a0', 'Aaa', 'm0', null), BETA))
+    const h = make()
+    await h.buildReview()
+    await h.startRun(['b2'])
+    await h.__waitForRun()
+    expect(keys.get('b2')?.revealedKey).toBe('DDDDD-EEEEE-FFFFF')
+    humble.revealKey.mockClear().mockRejectedValue(new Error('offline'))
+    expect(await h.exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(platform.written[0].data).toContain('Beta,DDDDD-EEEEE-FFFFF')
+  })
+
+  it('a plain export after a run lists its keys as revealed', async () => {
+    const h = make()
+    await h.buildReview()
+    await h.startRun(['b2'])
+    await h.__waitForRun()
+    await h.exportCsv({ ...opts, includeUnrevealed: false, revealAll: false })
+    expect(platform.written[0].data).toContain('Beta,DDDDD-EEEEE-FFFFF')
+  })
+
+  it('a fully revealed export has no notRevealed field', async () => {
+    expect(await make().exportCsv(opts)).toStrictEqual({ saved: true, path: '/tmp/out.csv' })
+    expect(await make().exportCsv({ ...opts, revealAll: false })).not.toHaveProperty('notRevealed')
+  })
+
+  it('a failed write rejects the export', async () => {
+    ;(platform.writeFile as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('disk full'))
+    await expect(make().exportCsv(opts)).rejects.toThrow('GIZMO_ERR:')
+  })
+
   it('an unknown reveal in an export records it, then the next review reloads the library', async () => {
     humble.revealKey.mockRejectedValue(new RevealUnknownError())
-    await expect(make().exportCsv(opts)).rejects.toThrow('GIZMO_ERR:')
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
     expect(humble.revealKey).toHaveBeenCalledTimes(1)
     expect(keys.get('b2')).toMatchObject({
       outcome: 'error',
@@ -917,11 +985,11 @@ describe('a run and a reveal-all export exclude each other', () => {
       library(humbleKey('a1', 'Alpha', 'm1', null), humbleKey('b2', 'Beta', 'm2', null))
     )
     const h = make()
-    const exporting = h.exportCsv(revealOpts).catch((e: Error) => e)
+    const exporting = h.exportCsv(revealOpts)
     await started.promise
     const deleting = h.deleteAllData()
     gate.resolve(GOOD_KEY)
-    expect(await exporting).toBeInstanceOf(Error)
+    expect(await exporting).toMatchObject({ saved: true, notRevealed: 1 })
     await deleting
     expect(humble.revealKey).toHaveBeenCalledTimes(1)
     expect(keys.all().size).toBe(0)
@@ -936,7 +1004,7 @@ describe('a run and a reveal-all export exclude each other', () => {
     humble.loadLibrary.mockResolvedValue(library(humbleKey('c3', 'Gamma', 'm3', null)))
     await h.loadLibrary({ refresh: true })
     humble.revealKey.mockRejectedValueOnce(new Error('network'))
-    await expect(h.exportCsv(revealOpts)).rejects.toThrow('GIZMO_ERR:')
+    expect(await h.exportCsv(revealOpts)).toMatchObject({ saved: true, notRevealed: 1 })
     await expect(h.startRun([])).resolves.toBeUndefined()
     await h.__waitForRun()
   })

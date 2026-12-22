@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { LibraryProgress } from '../../src/shared/ipc'
 import type { ReviewItem, ReviewGroup, RunEvent } from '../../src/shared/types'
-import { UNREVEALED_LABEL } from '../../src/shared/copy'
+import { UNAVAILABLE_LABEL, UNREVEALED_LABEL } from '../../src/shared/copy'
 import { bridgeError, mockGizmo } from './mockGizmo'
 import { NavProvider, useNav } from '../../src/renderer/nav'
 import Review from '../../src/renderer/screens/Review'
@@ -36,7 +36,8 @@ function item(
       isSteam: true,
       revealedKey: null,
       isGift: false,
-      isExpired: false
+      isExpired: false,
+      redeemable: true
     },
     group,
     ticked: group === 'will_redeem',
@@ -116,6 +117,18 @@ describe('Review', () => {
     renderReview()
     expect(await screen.findByText(UNREVEALED_LABEL)).toBeTruthy()
     expect(screen.getByText('duplicate')).toBeTruthy()
+  })
+
+  it('shows an unavailable key with its pill, unticked and not tickable', async () => {
+    const a = item(1, { tickable: false, ticked: false, reasons: ['unavailable'] })
+    a.key.redeemable = false
+    mockGizmo({ buildReview: vi.fn(async () => [a, item(2)]) })
+    renderReview()
+    expect(await screen.findByText(UNAVAILABLE_LABEL)).toBeTruthy()
+    const box = screen.getByLabelText('Game 1') as HTMLInputElement
+    expect(box.disabled).toBe(true)
+    expect(box.checked).toBe(false)
+    expect(screen.queryByText(UNREVEALED_LABEL)).toBeNull()
   })
 
   it('shows only the selected group, its hint and matches pill', async () => {

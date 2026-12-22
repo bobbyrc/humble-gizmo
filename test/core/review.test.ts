@@ -15,6 +15,7 @@ function makeKey(name: string, over: Partial<HumbleKey> = {}): HumbleKey {
     revealedKey: 'AAAAA-BBBBB-CCCCC',
     isGift: false,
     isExpired: false,
+    redeemable: true,
     ...over
   }
 }
@@ -288,5 +289,76 @@ describe('given-away and expired keys', () => {
     expect(out.map((i) => i.key.id)).toEqual([kept.id])
     expect(out[0]).toMatchObject({ ticked: true })
     expect(out[0].reasons).not.toContain('duplicate')
+  })
+})
+
+describe('keys Humble will not reveal', () => {
+  const unavailable = (over: Partial<HumbleKey> = {}): HumbleKey =>
+    makeKey('Alpha', { revealedKey: null, redeemable: false, ...over })
+
+  it('is listed, unticked, not tickable, with reasons exactly unavailable', () => {
+    const out = buildReviewList([unavailable()], none, noRecords)
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ group: 'will_redeem', ticked: false, tickable: false })
+    expect(out[0].reasons).toEqual(['unavailable'])
+  })
+
+  it('keeps matchedName', () => {
+    const out = buildReviewList(
+      [unavailable({ name: 'Alpha Deluxe Bundle Extras' })],
+      ownedOf([7, 'Alpha']),
+      noRecords
+    )
+    expect(out[0]).toMatchObject({ group: 'maybe_owned', matchedName: 'Alpha' })
+    expect(out[0].reasons).toEqual(['unavailable'])
+  })
+
+  it('a key with its key text is normal', () => {
+    const [i] = buildReviewList([makeKey('Alpha', { redeemable: false })], none, noRecords)
+    expect(i).toMatchObject({ ticked: true, tickable: true })
+    expect(i.reasons).not.toContain('unavailable')
+  })
+
+  it('a key whose text is only in the record is normal', () => {
+    const k = unavailable()
+    const pending = { ...rec(k, 'pending', null), revealedKey: 'AAAAA-BBBBB-CCCCC' }
+    const [i] = buildReviewList([k], none, new Map([[k.id, pending]]))
+    expect(i).toMatchObject({ group: 'will_redeem', ticked: true, tickable: true })
+    expect(i.reasons).not.toContain('unavailable')
+  })
+
+  it('gifted or expired keys stay absent', () => {
+    const out = buildReviewList(
+      [unavailable({ isGift: true }), unavailable({ isExpired: true })],
+      none,
+      noRecords
+    )
+    expect(out).toEqual([])
+  })
+
+  it('a retryable failed record with redeemable false is untickable with reasons unavailable', () => {
+    const k = unavailable()
+    const [i] = buildReviewList([k], none, new Map([[k.id, rec(k, 'error', 53)]]))
+    expect(i).toMatchObject({ group: 'failed_before', ticked: false, tickable: false })
+    expect(i.reasons).toEqual(['unavailable'])
+  })
+
+  it('a terminal failed record stays as it is', () => {
+    const k = unavailable()
+    const [i] = buildReviewList([k], none, new Map([[k.id, rec(k, 'error', 14)]]))
+    expect(i).toMatchObject({ tickable: false })
+    expect(i.reasons).toEqual(['terminal_error', 'unrevealed'])
+  })
+
+  it('a usable duplicate keeps its place over an unavailable copy', () => {
+    const unusable = unavailable({ name: 'Alpha' })
+    const usable = makeKey('Alpha')
+    const out = buildReviewList([unusable, usable], none, noRecords)
+    const u = out.find((i) => i.key.id === usable.id)!
+    const n = out.find((i) => i.key.id === unusable.id)!
+    expect(u).toMatchObject({ ticked: true, tickable: true })
+    expect(u.reasons).not.toContain('duplicate')
+    expect(n).toMatchObject({ ticked: false, tickable: false })
+    expect(n.reasons).toEqual(['unavailable'])
   })
 })

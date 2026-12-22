@@ -17,7 +17,8 @@ function makeKey(name: string): HumbleKey {
     isSteam: true,
     revealedKey: null,
     isGift: false,
-    isExpired: false
+    isExpired: false,
+    redeemable: true
   }
 }
 function ownedOf(...entries: [number, string][]): OwnedData {

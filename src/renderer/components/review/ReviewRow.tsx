@@ -1,5 +1,5 @@
 import type { ReviewItem } from '../../../shared/types'
-import { UNREVEALED_LABEL } from '../../../shared/copy'
+import { UNAVAILABLE_LABEL, UNREVEALED_LABEL } from '../../../shared/copy'
 import { Checkbox, Pill } from '../ui'
 
 export function ReviewRow({
@@ -23,6 +23,7 @@ export function ReviewRow({
       <span className="review-row-pills">
         {reasons.includes('unrevealed') && <Pill tone="warn">{UNREVEALED_LABEL}</Pill>}
         {reasons.includes('duplicate') && <Pill tone="muted">duplicate</Pill>}
+        {reasons.includes('unavailable') && <Pill tone="muted">{UNAVAILABLE_LABEL}</Pill>}
         {item.group === 'maybe_owned' && item.matchedName && (
           <span className="review-match" title={item.matchedName}>
             {item.matchedName}

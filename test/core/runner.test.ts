@@ -16,7 +16,8 @@ function mkKey(n: number, revealedKey: string | null = null): HumbleKey {
     isSteam: true,
     revealedKey,
     isGift: false,
-    isExpired: false
+    isExpired: false,
+    redeemable: true
   }
 }
 

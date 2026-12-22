@@ -22,8 +22,13 @@ const GROUP_ORDER: ReviewGroup[] = [
   'done_before'
 ]
 
+// A key has text when Humble shows it or a saved record holds it.
+function hasText(key: HumbleKey, record: KeyRecord | undefined): boolean {
+  return (key.revealedKey ?? record?.revealedKey ?? null) !== null
+}
+
 function unrevealable(key: HumbleKey, record: KeyRecord | undefined): boolean {
-  return (key.isGift || key.isExpired) && key.revealedKey === null && !record?.revealedKey
+  return (key.isGift || key.isExpired) && !hasText(key, record)
 }
 
 function classify(key: HumbleKey, record: KeyRecord | undefined, index: TitleIndex): ReviewItem {
@@ -99,10 +104,20 @@ export function buildReviewList(
     .filter((k) => k.isSteam && !unrevealable(k, records.get(k.id)))
     .map((k) => classify(k, records.get(k.id), index))
 
+  // Before duplicate marking, so an unusable copy never keeps the place of a usable one.
+  for (const it of items) {
+    if (!it.tickable || it.key.redeemable || hasText(it.key, records.get(it.key.id))) continue
+    it.ticked = false
+    it.tickable = false
+    it.reasons = ['unavailable']
+  }
+
   markDuplicates(items)
 
   for (const it of items) {
-    if (it.key.revealedKey === null) it.reasons.push('unrevealed')
+    if (it.key.revealedKey === null && !it.reasons.includes('unavailable')) {
+      it.reasons.push('unrevealed')
+    }
   }
 
   const rank = (g: ReviewGroup): number => GROUP_ORDER.indexOf(g)

@@ -15,6 +15,7 @@ function key(overrides: Partial<HumbleKey> & { id: string }): HumbleKey {
     revealedKey: null,
     isGift: false,
     isExpired: false,
+    redeemable: true,
     ...overrides
   }
 }

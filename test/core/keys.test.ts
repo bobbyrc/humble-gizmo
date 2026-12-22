@@ -12,7 +12,8 @@ function key(id: string, isSteam: boolean): HumbleKey {
     isSteam,
     revealedKey: null,
     isGift: false,
-    isExpired: false
+    isExpired: false,
+    redeemable: true
   }
 }
 

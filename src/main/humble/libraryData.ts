@@ -121,6 +121,7 @@ function toKey(
     revealedKey: k.redemptionData?.keyFormatted || null,
     isGift: k.giftStatus === 'gifted',
     isExpired: k.expired === true,
+    redeemable: k.redeemable === true,
     ...(bundle ? { bundle } : {})
   }
 }

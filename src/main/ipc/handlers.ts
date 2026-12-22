@@ -201,16 +201,16 @@ export function createHandlers(ctx: AppContext): Handlers {
     }
   }
 
-  /** Reveals one key for the CSV, reusing a key text already saved in the store. */
+  /** A run saves key texts to the store, not to the cached library: copy them before an export reads it. */
+  const fillSavedText = (list: HumbleKey[]): void => {
+    for (const k of list) k.revealedKey ??= keys.get(k.id)?.revealedKey ?? null
+  }
+
+  /** Reveals one key for the CSV. Call fillSavedText first, so a key with saved text is never asked for. */
   const revealForExport = async (k: HumbleKey): Promise<void> => {
     if (k.revealedKey !== null) return
-    const saved = keys.get(k.id)?.revealedKey
-    if (saved) {
-      k.revealedKey = saved
-      return
-    }
-    // Humble does not reveal gifted or expired keys; they go into the CSV without key text.
-    if (k.isGift || k.isExpired) return
+    // Humble does not reveal gifted, expired or non-redeemable keys; they go into the CSV without key text.
+    if (k.isGift || k.isExpired || !k.redeemable) return
     let v: string | null
     try {
       v = await humble.revealKey(k)
@@ -343,6 +343,7 @@ export function createHandlers(ctx: AppContext): Handlers {
     exportCsv: async (opts) => {
       if (opts.revealAll) assertIdle()
       const lib = await requireLibrary()
+      fillSavedText(lib.keys)
       const selected = selectExportKeys(lib.keys, opts)
       // Everything that can fail runs before the first reveal, so a failure costs no gift link.
       let ownership: Map<string, Ownership> | null = null
@@ -362,21 +363,17 @@ export function createHandlers(ctx: AppContext): Handlers {
       }
       // A run may have started while the dialog was open; nothing awaits between this check and the claim.
       assertIdle()
+      fillSavedText(selected)
       stopExport = false
       let release: () => void = () => undefined
       exportDone = new Promise<void>((resolve) => (release = resolve))
-      // A failed reveal still writes the keys already revealed, then reports the error.
-      let failure: { error: unknown } | null = null
       try {
         for (const k of selected) {
-          if (stopExport) {
-            failure = { error: new Error('export stopped') }
-            break
-          }
+          if (stopExport) break
           await revealForExport(k)
         }
-      } catch (error) {
-        failure = { error }
+      } catch {
+        // Keys left without text are counted in notRevealed; the file still holds the rest.
       }
       try {
         await platform.writeFile(path, toExportCsv(selected, ownership))
@@ -384,8 +381,10 @@ export function createHandlers(ctx: AppContext): Handlers {
         exportDone = null
         release()
       }
-      if (failure) throw failure.error
-      return { saved: true, path }
+      const notRevealed = selected.filter(
+        (k) => k.revealedKey === null && !k.isGift && !k.isExpired
+      ).length
+      return { saved: true, path, ...(notRevealed > 0 ? { notRevealed } : {}) }
     },
 
     deleteAllData: async () => {

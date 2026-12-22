@@ -171,7 +171,8 @@ describe('KeyStore rekey', () => {
     isSteam: true,
     revealedKey,
     isGift: false,
-    isExpired: false
+    isExpired: false,
+    redeemable: true
   })
   const keys = [
     libKey('n-a', 'game_a', 'AAAAA-BBBBB-CCCCC'),

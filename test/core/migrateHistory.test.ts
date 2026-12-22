@@ -26,7 +26,8 @@ const key = (id: string, machineName: string | null, revealedKey: string | null)
   isSteam: true,
   revealedKey,
   isGift: false,
-  isExpired: false
+  isExpired: false,
+  redeemable: true
 })
 
 describe('planHistoryMoves', () => {

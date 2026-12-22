@@ -80,6 +80,7 @@ Steam:
 - [ ] The library count matches the number of items on Humble's library page.
 - [ ] Games already owned on Steam under the same name are in Owned, unticked.
 - [ ] Unrevealed keys that were given away or have expired are not listed. They are still in the CSV export.
+- [ ] A key marked "not available on Humble" is unticked and its checkbox cannot be ticked.
 
 ## 6. Redeem
 
@@ -98,6 +99,7 @@ Steam:
 - [ ] Export the library to CSV without reveal. The file opens in Excel or Numbers. The columns
       are in the right order and the values line up.
 - [ ] Cancelling the save dialog reveals nothing.
+- [ ] When some keys could not be revealed, the file is still saved and a warning under the result gives the count.
 - [ ] Do NOT run reveal-all, except on a throwaway key you have named here: `__________`.
 
 ## 8. Background
