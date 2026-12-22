@@ -310,7 +310,9 @@ className="num">N</span> label</span>`: 1.5px solid `--rule-soft` border, bg `--
   label; "In progress" stays plain `.data` text); Date in `.data`. No stamp animation here.
 - Export card: the carbon copy. bg `--carbon-copy`, 1.5px dashed `--carbon` border, radius
   `--radius`, padding 20px. H2 "Export to CSV" in `--carbon`. Options stacked, 10px apart; primary
-  "Export…" at the bottom; "Nothing to export" in `--ink-2`.
+  "Export…" at the bottom; "Nothing to export" in `--ink-2`. The saved and failed banners sit
+  directly above the button, so they stay in view when the card is below a long table; Retry runs the
+  export again.
 
 ### Settings
 

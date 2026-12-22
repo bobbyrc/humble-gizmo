@@ -150,6 +150,40 @@ describe('History', () => {
     expect(api.exportCsv).not.toHaveBeenCalled()
   })
 
+  it('retries the export, not the history load, after a failed export', async () => {
+    const api = mockGizmo({
+      history: vi.fn(async () => []),
+      exportCsv: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValueOnce({ saved: true, path: '/tmp/k.csv' })
+    })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    fireEvent.click(exportBtn())
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    expect(retry.closest('.export-card')).toBeTruthy()
+    fireEvent.click(retry)
+    expect(await screen.findByText('Saved to /tmp/k.csv')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(api.exportCsv).toHaveBeenCalledTimes(2)
+    expect(api.history).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for REVEAL again before retrying a failed reveal-all export', async () => {
+    const api = mockGizmo({ exportCsv: vi.fn().mockRejectedValue(new Error('boom')) })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    fireEvent.click(screen.getByLabelText('Include unrevealed'))
+    fireEvent.click(screen.getByLabelText('Reveal all unrevealed keys first'))
+    fireEvent.click(exportBtn())
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'REVEAL' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal and export' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(api.exportCsv).toHaveBeenCalledTimes(1)
+  })
+
   it('shows a retry banner when history fails to load', async () => {
     mockGizmo({
       history: async () => {

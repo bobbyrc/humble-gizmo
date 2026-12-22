@@ -3,6 +3,9 @@
   flex-direction: column;
   gap: var(--s4);
 }
+.history h1 {
+  margin: 0 0 8px;
+}
 .history-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -64,7 +67,10 @@
   font-size: 22px;
   color: var(--carbon);
 }
-.export-card .btn {
+.export-card .banner {
+  overflow-wrap: anywhere;
+}
+.export-card > .btn {
   width: 100%;
   margin-top: 8px;
 }

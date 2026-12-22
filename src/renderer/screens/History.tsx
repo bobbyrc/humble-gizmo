@@ -30,6 +30,7 @@ function formatDate(iso: string): string {
 export default function History(): React.JSX.Element {
   const [records, setRecords] = useState<KeyRecord[] | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [exportError, setExportError] = useState<unknown>(null)
   const [steamOnly, setSteamOnly] = useState(true)
   const [includeRevealed, setIncludeRevealed] = useState(true)
   const [includeUnrevealed, setIncludeUnrevealed] = useState(false)
@@ -58,7 +59,7 @@ export default function History(): React.JSX.Element {
   async function runExport(): Promise<void> {
     setConfirming(false)
     setSavedPath(null)
-    setError(null)
+    setExportError(null)
     setExporting(true)
     try {
       const res = await gizmo.exportCsv({
@@ -70,13 +71,14 @@ export default function History(): React.JSX.Element {
       })
       if (res.saved) setSavedPath(res.path ?? '')
     } catch (e) {
-      setError(e)
+      setExportError(e)
     } finally {
       setExporting(false)
     }
   }
 
   function onExportClick(): void {
+    if (nothingToExport || exporting) return
     if (revealAll) setConfirming(true)
     else void runExport()
   }
@@ -85,7 +87,6 @@ export default function History(): React.JSX.Element {
     <div className="history">
       <h1>History</h1>
       {error !== null && <ErrorBanner error={error} onRetry={retry} />}
-      {savedPath !== null && <Banner tone="ok">{`Saved to ${savedPath}`}</Banner>}
       <div className="history-cols">
         {showSheet && (
           <div className="history-table-wrap sheet">
@@ -145,6 +146,10 @@ export default function History(): React.JSX.Element {
             disabled={!includeUnrevealed}
           />
           {nothingToExport && <span className="export-muted">Nothing to export</span>}
+          {/* Beside the button: in a narrow window the top of the page is scrolled out of view.
+              Retry goes through onExportClick so revealing keys is always confirmed again. */}
+          {exportError !== null && <ErrorBanner error={exportError} onRetry={onExportClick} />}
+          {savedPath !== null && <Banner tone="ok">{`Saved to ${savedPath}`}</Banner>}
           <Button disabled={nothingToExport || exporting} onClick={onExportClick}>
             Export…
           </Button>
