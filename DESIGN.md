@@ -4,7 +4,7 @@ description: Redeem your Humble Bundle Steam keys like coupons in a jet-age tick
 colors:
   ground: '#f1f1ee'
   sheet: '#ffffff'
-  tab: '#e2e5ec'
+  tab: '#e5e8ef'
   tab-soft: '#f5f6f9'
   ink: '#101a3a'
   ink-2: '#4a5372'
@@ -321,9 +321,9 @@ A two-hue wallet: carrier navy and carbon purple on stock white, with void red a
 
 - **Stock White** (#f1f1ee): The page ground behind every sheet.
 - **Coupon White** (#ffffff): Sheets, cards, dialogs, inputs and the stub.
-- **Tab Blue-Grey** (#e2e5ec): Inactive coupon heads. **Tab Mist** (#f5f6f9) is the row hover.
+- **Tab Blue-Grey** (#e5e8ef): Inactive coupon heads. **Tab Mist** (#f5f6f9) is the row hover.
 - **Ink Navy** (#101a3a): Body text and selected tab text.
-- **Ink Slate** (#4a5372): Secondary text, column heads, data and inactive tabs (6.0:1 on Tab Blue-Grey, 7.6:1 on Coupon White).
+- **Ink Slate** (#4a5372): Secondary text, column heads, data and inactive tabs (6.2:1 on Tab Blue-Grey, 7.6:1 on Coupon White).
 - **Perforation Grey** (#c9cedb): Dashed row separators and the tear line. Decorative only; it is not used for text.
 - **Rail Mist** (#c3cae6): Nav item text on the rail (8.9:1).
 - **Scrim** (rgba(11, 18, 41, 0.55)): The dialog backdrop.
@@ -425,7 +425,7 @@ Components are plain and dense: they state what happens and what it costs, and t
 - **Danger:** Transparent with a Void Red border and text; Void Blush fill on hover. Used for Delete all local data and in the danger dialog's confirm.
 - **Link:** 14px Libre Franklin 600, underlined with a 3px offset, Ink Navy; Carbon Purple on hover. Used for Untick all, Claim all, Claim on Humble and Open the releases page.
 - **Disabled:** 45% opacity, not-allowed cursor.
-- **Focus:** A 2px Focus Blue outline with a 2px offset; Brass on the rail.
+- **Focus:** A 2px Focus Blue outline with a 2px offset; Brass on the rail. Tabs and nav items draw the ring 4px inside, because their notch clips an outside ring; the current nav item uses Focus Blue.
 - **Motion:** Background colour only, 0.12s.
 
 ### Stamps (signature)
@@ -462,7 +462,7 @@ Components are plain and dense: they state what happens and what it costs, and t
 
 ### Checkboxes
 
-- **Shape:** Native checkbox, 18px, accent-coloured Carbon Purple, with a 10px gap to its label.
+- **Shape:** Native checkbox, 18px, accent-coloured Carbon Purple, with a 10px gap to its label. In dark mode an empty box is Ground filled with a 1.5px Ink Slate border.
 - **Disabled:** The label moves to Ink Slate; the box stays visible so the person can see why a key cannot be ticked.
 
 ### Inputs
@@ -473,7 +473,7 @@ Components are plain and dense: they state what happens and what it costs, and t
 ### Dialogs
 
 - **Shape:** 460px wide (capped at the window width less 32px), Coupon White, 3px Carrier Navy top rule, square corners, 24px padding, the lift shadow, over the scrim.
-- **Content:** A Barlow 24px caps title, a body paragraph in Libre Franklin, an optional typed confirmation (the word must match, the confirm button stays disabled until it does), and actions right-aligned with a dashed top rule. Cancel sits to the left of the confirm button.
+- **Content:** A Barlow 24px caps title, a body paragraph in Libre Franklin, an optional typed confirmation (the word must match, the confirm button stays disabled until it does), and actions right-aligned with a dashed top rule. Cancel sits to the left of the confirm button. The typed confirmation has a visible label, "Type REVEAL to confirm".
 - **Behaviour:** Focus moves to the first control on open and returns on close; Tab is trapped inside; Escape cancels.
 - **Tone:** Primary for reversible-but-committing actions (Claim games); danger for destructive ones (Delete everything, Reveal and export). Irreversible copy states the cost plainly ("uses up their gift links").
 

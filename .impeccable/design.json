@@ -6,7 +6,7 @@
     "colorMeta": {
       "ground": { "role": "neutral", "displayName": "Stock White", "canonical": "#f1f1ee", "dark": "#0b1229" },
       "sheet": { "role": "neutral", "displayName": "Coupon White", "canonical": "#ffffff", "dark": "#141d3a" },
-      "tab": { "role": "neutral", "displayName": "Tab Blue-Grey", "canonical": "#e2e5ec", "dark": "#1c2648" },
+      "tab": { "role": "neutral", "displayName": "Tab Blue-Grey", "canonical": "#e5e8ef", "dark": "#1c2648" },
       "tab-soft": { "role": "neutral", "displayName": "Tab Mist", "canonical": "#f5f6f9", "dark": "#18213f" },
       "ink": { "role": "neutral", "displayName": "Ink Navy", "canonical": "#101a3a", "dark": "#eef0f7" },
       "ink-2": { "role": "neutral", "displayName": "Ink Slate", "canonical": "#4a5372", "dark": "#a9b1cc" },
@@ -157,7 +157,7 @@
       "refersTo": "tab-selected",
       "description": "Group tabs for the Review screen. Selected head is coupon white and joins the sheet; counts sit after the label in carbon numerals.",
       "html": "<div role=\"tablist\" class=\"ds-tabs\"><button role=\"tab\" aria-selected=\"true\" class=\"ds-tab ds-tab-on\">Will redeem <span class=\"ds-count\">143</span></button><button role=\"tab\" aria-selected=\"false\" class=\"ds-tab\">Failed before <span class=\"ds-count ds-count-danger\">6</span></button></div>",
-      "css": ".ds-tabs{display:flex;flex-wrap:wrap;gap:4px} .ds-tab{display:inline-flex;align-items:baseline;white-space:nowrap;padding:10px 16px 9px;border:0;background:#e2e5ec;color:#4a5372;font:600 15px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)} .ds-tab:hover{color:#101a3a} .ds-tab-on{background:#fff;color:#101a3a} .ds-count{margin-left:8px;font:700 14px/1 'Courier Prime','Courier New',monospace;color:#4b2e83} .ds-count-danger{color:#c42b1c}"
+      "css": ".ds-tabs{display:flex;flex-wrap:wrap;gap:4px} .ds-tab{display:inline-flex;align-items:baseline;white-space:nowrap;padding:10px 16px 9px;border:0;background:#e5e8ef;color:#4a5372;font:600 15px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)} .ds-tab:hover{color:#101a3a} .ds-tab-on{background:#fff;color:#101a3a} .ds-count{margin-left:8px;font:700 14px/1 'Courier Prime','Courier New',monospace;color:#4b2e83} .ds-count-danger{color:#c42b1c}"
     },
     {
       "name": "Coupon Row",

@@ -10,6 +10,8 @@ function ratingText(rating: ChoiceGame['rating']): string | null {
   return `${rating.text} · ${Math.round(rating.percent * 100)}%`
 }
 
+const gameCount = (n: number): string => `${n} ${n === 1 ? 'game' : 'games'}`
+
 export function MonthCard({
   month,
   busy,
@@ -42,7 +44,9 @@ export function MonthCard({
         <span className="data choice-rule">
           {month.usesChoices
             ? `Pick up to ${month.choicesRemaining} (${k} picked)`
-            : `Claim all ${claimable.length} games`}
+            : claimable.length === 0
+              ? 'Claim these on the Humble website'
+              : `Claim all ${gameCount(claimable.length)}`}
         </span>
       </header>
       <div className="sheet">
@@ -102,7 +106,7 @@ export function MonthCard({
       <ConfirmDialog
         open={confirming}
         title="Claim games"
-        body={`Claiming can't be undone. Claim ${k} games from ${month.name}?`}
+        body={`Claiming can't be undone. Claim ${gameCount(k)} from ${month.name}?`}
         confirmLabel={`Claim ${k}`}
         onCancel={() => setConfirming(false)}
         onConfirm={() => {

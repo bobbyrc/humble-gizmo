@@ -63,9 +63,23 @@
 }
 .checkbox input {
   accent-color: var(--carbon);
+  flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
+}
+/* Chromium paints an empty dark checkbox brown-grey, off the navy palette. */
+@media (prefers-color-scheme: dark) {
+  input[type='checkbox']:not(:checked):not(:indeterminate) {
+    appearance: none;
+    box-sizing: border-box;
+    background: var(--ground);
+    border: 1.5px solid var(--ink-2);
+    border-radius: var(--radius);
+  }
+  input[type='checkbox']:not(:checked):not(:indeterminate):disabled {
+    opacity: 0.45;
+  }
 }
 
 .pill {
@@ -194,6 +208,10 @@
   background: var(--sheet);
   color: var(--ink);
 }
+/* clip-path cuts off an outside ring, so the ring sits inside the tab. */
+.tabs-list [role='tab']:focus-visible {
+  outline-offset: -4px;
+}
 .tabs-count {
   margin-left: 8px;
   font: 700 14px/1 var(--font-data);
@@ -242,12 +260,16 @@
 .dialog-body {
   margin-bottom: var(--s4);
 }
+.dialog-confirm {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--s4);
+}
 .dialog-input {
   width: 100%;
   box-sizing: border-box;
   height: 36px;
   padding: 0 var(--s3);
-  margin-bottom: var(--s4);
   border: 1.5px solid var(--ink-2);
   border-radius: var(--radius);
   background: var(--sheet);

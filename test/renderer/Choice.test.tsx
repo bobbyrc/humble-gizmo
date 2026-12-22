@@ -96,9 +96,7 @@ describe('Choice', () => {
     fireEvent.click(await screen.findByLabelText(/Game a/))
     fireEvent.click(screen.getByRole('button', { name: 'Claim 1' }))
     expect(api.claimChoices).not.toHaveBeenCalled()
-    expect(
-      screen.getByText("Claiming can't be undone. Claim 1 games from March 2025?")
-    ).toBeTruthy()
+    expect(screen.getByText("Claiming can't be undone. Claim 1 game from March 2025?")).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: 'Claim 1' })[1])
     await screen.findByText('Claimed. New keys will appear in your review list.')
     expect(api.claimChoices).toHaveBeenCalledWith('mk1', ['a'])
@@ -170,6 +168,29 @@ describe('Choice', () => {
     renderChoice()
     await screen.findByRole('button', { name: 'Claim on Humble' })
     expect(screen.queryByRole('button', { name: 'Claim all' })).toBeNull()
+  })
+
+  it('says to claim on the Humble website when a no-choice month has nothing claimable', async () => {
+    mockGizmo({
+      listChoiceMonths: vi.fn(async () => ({
+        months: [month({ usesChoices: false, games: [game('d', { claimable: false })] })],
+        locked: 0
+      }))
+    })
+    renderChoice()
+    expect(await screen.findByText('Claim these on the Humble website')).toBeTruthy()
+    expect(screen.queryByText(/Claim all 0/)).toBeNull()
+  })
+
+  it('uses the singular for a no-choice month with one claimable game', async () => {
+    mockGizmo({
+      listChoiceMonths: vi.fn(async () => ({
+        months: [month({ usesChoices: false, games: [game('a')] })],
+        locked: 0
+      }))
+    })
+    renderChoice()
+    expect(await screen.findByText('Claim all 1 game')).toBeTruthy()
   })
 
   it('opens non-claimable games on Humble', async () => {

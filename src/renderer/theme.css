@@ -3,7 +3,7 @@
   /* light: the wallet on a desk */
   --ground: #f1f1ee; /* stock white: page background */
   --sheet: #ffffff; /* coupon stock: lists, cards, dialogs */
-  --tab: #e2e5ec; /* inactive coupon heads, row hover is --tab-soft */
+  --tab: #e5e8ef; /* inactive coupon heads, row hover is --tab-soft */
   --tab-soft: #f5f6f9;
   --ink: #101a3a; /* body text */
   --ink-2: #4a5372; /* secondary text (7.5:1 on white) */

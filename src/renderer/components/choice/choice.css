@@ -1,3 +1,6 @@
+.choice-screen > .banner {
+  margin-bottom: 16px;
+}
 .choice-months {
   display: flex;
   flex-direction: column;
@@ -66,6 +69,9 @@
 }
 .choice-empty p {
   margin: 0;
+}
+.choice-empty p + p {
+  margin-top: var(--s2);
 }
 .choice-failed {
   margin: var(--s1) 0 0;

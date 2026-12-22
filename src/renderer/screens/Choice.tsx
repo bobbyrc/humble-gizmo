@@ -69,7 +69,7 @@ export default function Choice(): React.JSX.Element {
   }
 
   return (
-    <div>
+    <div className="choice-screen">
       <div className="screen-header">
         <h1>Humble Choice</h1>
         <div className="screen-header-actions">

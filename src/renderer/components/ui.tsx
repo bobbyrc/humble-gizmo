@@ -234,14 +234,18 @@ function OpenDialog({
         </h2>
         <div className="dialog-body">{body}</div>
         {requireTyped !== undefined && (
-          <input
-            className="dialog-input"
-            type="text"
-            aria-label={`Type ${requireTyped} to confirm`}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            autoComplete="off"
-          />
+          <label className="dialog-confirm">
+            <span>
+              Type <strong>{requireTyped}</strong> to confirm
+            </span>
+            <input
+              className="dialog-input"
+              type="text"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+            />
+          </label>
         )}
         <div className="dialog-actions">
           <Button variant="secondary" onClick={onCancel}>
