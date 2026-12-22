@@ -10,6 +10,7 @@ import { createBackgroundCheck } from './backgroundCheck'
 import { startScheduler } from './scheduler'
 import { createTray } from './tray'
 import { runCapture } from './dev/capture'
+import { runDiscover } from './dev/discover'
 import { runProbe } from './dev/probe'
 import { createAppWindow } from './windows/appWindow'
 import { checkSignedIn, openSignInWindow, refreshSession, signOut } from './windows/signIn'
@@ -284,6 +285,10 @@ if (!app.isPackaged && process.env.GIZMO_PROBE === '1') {
   // Dev tool (npm run capture): saves sanitized fixtures, no app window.
   app.on('window-all-closed', () => undefined)
   void app.whenReady().then(runCapture)
+} else if (!app.isPackaged && process.env.GIZMO_DISCOVER) {
+  // Dev tool: maps Humble's signed-in site read-only and reports field names, types and counts.
+  app.on('window-all-closed', () => undefined)
+  void app.whenReady().then(runDiscover)
 } else if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
