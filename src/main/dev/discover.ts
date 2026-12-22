@@ -24,7 +24,7 @@ import {
 } from './discoverHelpers'
 
 /**
- * Dev tool (GIZMO_DISCOVER=sign-in, resume or signed-out): maps Humble's signed-in site without changing anything on it.
+ * Dev tool (GIZMO_DISCOVER=sign-in, resume, follow-up or signed-out): maps Humble's signed-in site without changing anything on it.
  * After sign-in a guard cancels every request that is not a read. The report holds only paths,
  * statuses, field names, types and counts; raw responses stay in memory and are never logged.
  */
@@ -194,13 +194,16 @@ function describePage(page: { res: Res; components: ComponentProps[] }): Obj {
   }
 }
 
-async function listLibrary(page: number): Promise<{ status: number; result: Obj | null }> {
+async function listLibrary(
+  page: number,
+  sort: 'mostRecent' | 'aToZ' = 'mostRecent'
+): Promise<{ status: number; result: Obj | null }> {
   if (readActionId === null) return { status: 0, result: null }
   // The same fields, in the same order, as the site's own library list.
   const form: [string, string][] = [
     ['requestId', String(page)],
     ['query', ''],
-    ['sort', 'mostRecent'],
+    ['sort', sort],
     ['cursor', String(50 * page)],
     ['page', String(page)],
     ['limit', '50'],
@@ -264,6 +267,275 @@ const CATEGORIES: Record<string, (item: Obj, keys: Obj[]) => boolean> = {
   redeemed: (_i, k) => k.some((e) => Boolean(e.redeemedAt)),
   redeemable: (_i, k) => k.some((e) => e.redeemable === true && !e.redeemedAt),
   severalKeys: (_i, k) => k.length > 1
+}
+
+/** Runs `task` over `values`, four at a time. */
+async function each<T>(values: T[], task: (v: T) => Promise<void>): Promise<void> {
+  const queue = [...values]
+  await Promise.all(
+    [0, 1, 2, 3].map(async () => {
+      for (let v = queue.shift(); v !== undefined; v = queue.shift()) await task(v)
+    })
+  )
+}
+
+/** The whole library as [page, item] rows in list order. */
+async function listAll(
+  sort: 'mostRecent' | 'aToZ'
+): Promise<{ total: unknown; rows: [number, Obj][] }> {
+  const first = (await listLibrary(1, sort)).result
+  const pagination = isRecord(first?.pagination) ? first.pagination : {}
+  const byPage = new Map<number, unknown[]>([[1, list(first?.results)]])
+  const count = Math.min(Number(pagination.totalPages) || 1, PAGE_LIMIT)
+  await each(
+    Array.from({ length: count - 1 }, (_, i) => i + 2),
+    async (page) => {
+      byPage.set(page, list((await listLibrary(page, sort)).result?.results))
+    }
+  )
+  const rows = [...byPage]
+    .sort((a, b) => a[0] - b[0])
+    .flatMap(([page, items]) => items.filter(isRecord).map((i): [number, Obj] => [page, i]))
+  return { total: pagination.totalDocs, rows }
+}
+
+const STEAM_APP_URL =
+  /(?:steampowered\.com|steamcommunity\.com|steamstatic\.com|akamaihd\.net)\/(?:[a-z_]+\/)*apps?\/(\d+)/i
+
+/** Three follow-up questions: Steam app ids, old Choice months, and repeated rows. */
+async function followUp(): Promise<void> {
+  await assertGuardWorks()
+  await readPage('/home/library')
+  readActionId = [...actions].find(([, name]) => name === READ_ACTION)?.[0] ?? null
+  const old = extractKeys(
+    JSON.parse(
+      readFileSync(join(process.cwd(), 'test', 'fixtures', 'captured', 'orders.json'), 'utf8')
+    ) as unknown[]
+  )
+  let rows: [number, Obj][] = []
+
+  await step('repeated rows', async () => {
+    const lists = {
+      recent: await listAll('mostRecent'),
+      aToZ: await listAll('aToZ'),
+      recentAgain: await listAll('mostRecent')
+    }
+    rows = lists.recent.rows
+    const ids = Object.fromEntries(
+      Object.entries(lists).map(([k, l]) => [k, new Set(l.rows.map(([, i]) => i.id))])
+    )
+    const missing = (a: Set<unknown>, b: Set<unknown>): number =>
+      [...a].filter((x) => !b.has(x)).length
+    const out: Obj = {}
+    for (const [name, l] of Object.entries(lists)) {
+      const seen = new Map<unknown, [number, Obj][]>()
+      for (const row of l.rows) seen.set(row[1].id, [...(seen.get(row[1].id) ?? []), row])
+      const repeats = [...seen.values()].filter((r) => r.length > 1)
+      out[name] = {
+        serverTotal: l.total,
+        rows: l.rows.length,
+        distinct: seen.size,
+        repeats: repeats.map((r) => ({
+          times: r.length,
+          samePage: new Set(r.map(([page]) => page)).size === 1,
+          identical: new Set(r.map(([, i]) => JSON.stringify(i))).size === 1,
+          kind: r[0][1].itemType === 'entitlement-group' ? 'group' : 'content',
+          hasKey: keysOf(r[0][1]).length > 0
+        }))
+      }
+    }
+    return {
+      ...out,
+      inRecentNotAToZ: missing(ids.recent, ids.aToZ),
+      inAToZNotRecent: missing(ids.aToZ, ids.recent),
+      inRecentNotAgain: missing(ids.recent, ids.recentAgain),
+      inAgainNotRecent: missing(ids.recentAgain, ids.recent)
+    }
+  })
+
+  await step('old choice months', async () => {
+    const out: Obj = {}
+    for (const month of ['march-2022', 'april-2024']) {
+      const html = await fetchManual(ses(), `${HUMBLE}/membership/${month}`, { method: 'GET' })
+      const page = await readPage(`/membership/${month}`)
+      out[month] = {
+        htmlStatus: html.status,
+        oldDataScript: html.body.includes('webpack-monthly-product-data'),
+        ...describePage(page),
+        allComponents: tally(page.components.map((c) => c.component))
+      }
+    }
+    const unique = [...new Map(rows.map(([, i]) => [i.id, i])).values()]
+    const inMonth = (re: RegExp): Obj[] =>
+      unique.filter((i) => re.test(String(i.subTitle)) || re.test(String(i.title)))
+    const months = tally(
+      unique
+        .map((i) => /([A-Z][a-z]+ 20\d\d) (?:Humble )?Choice/i.exec(String(i.subTitle))?.[1])
+        .filter((m) => m !== undefined)
+    )
+    const describeMonth = (re: RegExp): Obj => {
+      const found = inMonth(re)
+      const keys = found.flatMap(keysOf)
+      return {
+        rows: found.length,
+        keys: keys.length,
+        revealed: keys.filter((k) => Boolean(k.redeemedAt)).length,
+        expired: keys.filter((k) => k.expired === true).length,
+        platforms: tally(keys.map((k) => stringKind(String(k.type)))),
+        oldKeysInFixture: old.filter((k) => re.test(k.bundle ?? '')).length
+      }
+    }
+    return {
+      ...out,
+      rowsPerMonth: months,
+      march2022: describeMonth(/march 2022/i),
+      april2024: describeMonth(/april 2024/i),
+      april2020: describeMonth(/april 2020/i),
+      anyChoiceOrMonthly: describeMonth(/humble (choice|monthly)/i)
+    }
+  })
+
+  await step('groups', async () => {
+    const unique = [...new Map(rows.map(([, i]) => [i.id, i])).values()]
+    const now = new Set(unique.map((i) => i.contentId))
+    const missing = old.filter((k) => !now.has(k.machineName))
+    const groups = unique.filter((i) => i.itemType === 'entitlement-group')
+    const pages: Obj[] = []
+    const shell = new Set((await readPage('/home/coupons')).components.map((c) => c.component))
+    const bodies: string[] = []
+    await each(groups, async (g) => {
+      const page = await readPage(`/home/library/group/${encodeURIComponent(String(g.id))}`)
+      bodies.push(page.res.body)
+      const own = page.components.filter((c) => !shell.has(c.component))
+      const item = own.find((c) => isRecord(c.props.userLibraryItem))?.props.userLibraryItem
+      const keys = keysOf(item)
+      const ids = new Set(unique.flatMap(keysOf).map((k) => k.id))
+      const picks = list(
+        isRecord(item) && isRecord(item.entitlements) ? item.entitlements.redemptionGroups : []
+      ).filter(isRecord)
+      pages.push({
+        keys: keys.length,
+        revealed: keys.filter((k) => Boolean(k.redeemedAt)).length,
+        platforms: tally(keys.map((k) => stringKind(String(k.type)))),
+        alsoInMainList: keys.filter((k) => ids.has(k.id)).length,
+        pickGroups: picks.map((g) => ({
+          maxRedemptions: typeof g.maxRedemptions === 'number' ? g.maxRedemptions : null,
+          options: list(g.options).length,
+          eligible: list(g.options).filter((o) => isRecord(o) && o.eligible === true).length,
+          state: stringKind(String(g.state))
+        })),
+        status: page.res.status,
+        notFound: page.res.body.includes('NEXT_HTTP_ERROR_FALLBACK;404'),
+        components: tally(own.map((c) => c.component)),
+        links: [...page.res.body.matchAll(/"\/home\/library\/(?:content\/)?[0-9a-f-]{36}"/g)]
+          .length,
+        props: describe(own.map((c) => c.props))
+      })
+    })
+    const all = bodies.join('\n')
+    const march = unique.filter((i) => /march 2022/i.test(String(i.subTitle))).flatMap(keysOf)
+    return {
+      groupRows: describe(groups),
+      groupsNamedByMonth: groups.filter((g) => /20\d\d/.test(`${g.title} ${g.subTitle}`)).length,
+      pages,
+      missingOldKeys: missing.length,
+      missingFromChoice: missing.filter((k) => /choice/i.test(k.bundle ?? '')).length,
+      missingRevealedBefore: missing.filter((k) => k.revealedKey !== null).length,
+      missingMonths: tally(
+        missing.map((k) => /[A-Z][a-z]+ 20\d\d/.exec(k.bundle ?? '')?.[0] ?? 'other')
+      ),
+      missingNamesOnGroupPages: missing.filter((k) => all.includes(k.machineName)).length,
+      missingTitlesOnGroupPages: missing.filter((k) => all.includes(JSON.stringify(k.name))).length,
+      missingTitlesElsewhereInLibrary: missing.filter((k) =>
+        unique.some((i) => String(i.title).trim() === k.name)
+      ).length,
+      march2022Unrevealed: march
+        .filter((k) => !k.redeemedAt)
+        .map((k) => ({
+          redeemable: k.redeemable === true,
+          expired: k.expired === true,
+          gifted: k.giftStatus === 'gifted',
+          platform: stringKind(String(k.type))
+        })),
+      april2024Unrevealed: unique
+        .filter((i) => /april 2024/i.test(String(i.subTitle)))
+        .flatMap(keysOf)
+        .filter((k) => !k.redeemedAt)
+        .map((k) => ({ redeemable: k.redeemable === true, platform: stringKind(String(k.type)) }))
+    }
+  })
+
+  await step('steam app ids', async () => {
+    const steam = [...new Map(rows.map(([, i]) => [i.id, i])).values()].filter(
+      (i) => i.type === 'steam'
+    )
+    const known = new Map(
+      old.flatMap((k): [string, number][] =>
+        k.steamAppId === null ? [] : [[k.machineName, k.steamAppId]]
+      )
+    )
+    const hasNumber = (text: string, n: number): boolean =>
+      new RegExp(`(^|\\D)${n}(\\D|$)`).test(text)
+    const compared = steam.filter((i) => known.has(String(i.contentId)))
+    const appUrl = { rows: 0, itemPages: 0, contentPages: 0 }
+    const agree = { rows: 0, rowsControl: 0, itemPages: 0, itemPagesControl: 0 }
+    const urlFields: string[] = []
+    for (const i of steam) {
+      if (STEAM_APP_URL.test(JSON.stringify(i))) appUrl.rows++
+      const key = keysOf(i)[0] ?? {}
+      urlFields.push(typeof key.customCtaUrl === 'string' ? safePath(key.customCtaUrl) : 'none')
+    }
+    const pageOf = new Map<unknown, string>()
+    const products = [...new Set(steam.map((i) => i.productEntitlementId))].filter(
+      (p) => typeof p === 'string'
+    )
+    await each(products, async (id) => {
+      const { res, components } = await readPage(`/home/library/${encodeURIComponent(id)}`)
+      if (STEAM_APP_URL.test(res.body)) appUrl.itemPages++
+      const item = components.find((c) => isRecord(c.props.userLibraryItem))?.props.userLibraryItem
+      pageOf.set(id, JSON.stringify(item ?? null))
+    })
+    for (const i of compared) {
+      const id = known.get(String(i.contentId)) ?? 0
+      const row = JSON.stringify(i)
+      const page = pageOf.get(i.productEntitlementId) ?? ''
+      if (hasNumber(row, id)) agree.rows++
+      if (hasNumber(row, id + 1)) agree.rowsControl++
+      if (hasNumber(page, id)) agree.itemPages++
+      if (hasNumber(page, id + 1)) agree.itemPagesControl++
+    }
+    const sample = compared.slice(0, 20)
+    const content = { status: {} as Record<string, number>, idFound: 0, control: 0 }
+    const shapes: ComponentProps[] = []
+    await each(sample, async (i) => {
+      const { res, components } = await readPage(
+        `/home/library/content/${encodeURIComponent(String(i.id))}`
+      )
+      content.status[res.status] = (content.status[res.status] ?? 0) + 1
+      if (STEAM_APP_URL.test(res.body)) appUrl.contentPages++
+      const id = known.get(String(i.contentId)) ?? 0
+      if (hasNumber(res.body, id)) content.idFound++
+      if (hasNumber(res.body, id + 1)) content.control++
+      shapes.push(...components.filter((c) => isRecord(c.props.userLibraryItem)))
+    })
+    return {
+      steamKeys: steam.length,
+      itemPagesRead: products.length,
+      withSteamAppUrl: appUrl,
+      customCtaUrl: tally(urlFields),
+      instructionsWithAnyLink: steam.filter((i) =>
+        /https?:/.test(String(keysOf(i)[0]?.instructionsHtml))
+      ).length,
+      contentIdWithLongNumber: steam.filter((i) => /\d{4,}/.test(String(i.contentId))).length,
+      comparedWithFixtures: compared.length,
+      knownIdFound: agree,
+      contentPages: {
+        read: sample.length,
+        ...content,
+        components: tally(shapes.map((c) => c.component))
+      }
+    }
+  })
 }
 
 async function inspect(): Promise<void> {
@@ -517,7 +789,12 @@ export async function runDiscover(): Promise<void> {
     report.cookies = { total: cookies.length, endWithApp: cookies.filter((c) => c.session).length }
     await ses().cookies.flushStore()
     inspecting = true
-    if (report.sessionAfter !== 'word:anonymous' || process.env.GIZMO_DISCOVER === 'signed-out') {
+    if (process.env.GIZMO_DISCOVER === 'follow-up') {
+      if (report.sessionAfter === 'word:authenticated') await followUp()
+    } else if (
+      report.sessionAfter !== 'word:anonymous' ||
+      process.env.GIZMO_DISCOVER === 'signed-out'
+    ) {
       await inspect()
     }
   } catch (e) {
