@@ -1,25 +1,30 @@
 import { app, BrowserWindow, session } from 'electron'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { extractKeys } from '../../core/keys'
 import { fetchManual } from '../net/sessionHttpClient'
 import { isAllowedSignInNavigation, PARTITIONS } from '../windows/signInUrls'
 import {
   componentProps,
   describeValues,
+  idFormat,
   isReadOnlyRequest,
+  multipartNames,
   parseFlight,
   propertyNames,
   READ_ACTION,
   safePath,
   serverActions,
   stringKind,
+  tally,
   type ComponentProps,
   type Shape
 } from './discoverHelpers'
 
 /**
- * Dev tool (GIZMO_DISCOVER=1): maps Humble's signed-in site without changing anything on it.
+ * Dev tool (GIZMO_DISCOVER=sign-in, resume or signed-out): maps Humble's signed-in site without changing anything on it.
  * After sign-in a guard cancels every request that is not a read. The report holds only paths,
  * statuses, field names, types and counts; raw responses stay in memory and are never logged.
  */
@@ -38,6 +43,7 @@ const readScripts = new Set<string>()
 let inspecting = false
 let readActionId: string | null = null
 let log: LogEntry[] | null = null
+let uploads: string[][] | null = null
 
 const ses = (): Electron.Session => session.fromPartition(PARTITIONS.humble)
 const isRecord = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -54,6 +60,13 @@ async function step(name: string, fn: () => Promise<unknown>): Promise<void> {
 }
 
 function installGuard(): void {
+  ses().webRequest.onBeforeRequest((d, callback) => {
+    if (d.method === 'POST' && uploads && safePath(d.url).endsWith('/home/library')) {
+      const body = (d.uploadData ?? []).map((u) => u.bytes?.toString('latin1') ?? '').join('')
+      uploads.push(multipartNames(body))
+    }
+    callback({})
+  })
   ses().webRequest.onBeforeSendHeaders((d, callback) => {
     const ok =
       !inspecting ||
@@ -200,21 +213,23 @@ async function listLibrary(page: number): Promise<{ status: number; result: Obj 
     pagination: { page: 1, totalPages: 1, totalDocs: 0 },
     success: true
   }
+  // The site's own encoding: with any other prefix the server ignores the fields and sends page 1.
   const body = new FormData()
-  for (const [k, v] of form) body.append(`1_${k}`, v)
+  for (const [k, v] of form) body.append(`_1_${k}`, v)
   body.append('0', JSON.stringify([initial, '$K1']))
-  const res = await ses().fetch(`${HUMBLE}/home/library`, {
-    method: 'POST',
-    headers: { 'Next-Action': readActionId, Accept: 'text/x-component', Origin: HUMBLE },
-    body
-  })
+  const headers: Record<string, string> = {
+    'Next-Action': readActionId,
+    Accept: 'text/x-component',
+    Origin: HUMBLE
+  }
+  const res = await ses().fetch(`${HUMBLE}/home/library`, { method: 'POST', headers, body })
   const rows = [...parseFlight(await res.text()).values()]
   const result = rows.find((r) => isRecord(r) && 'results' in r)
   return { status: res.status, result: isRecord(result) ? result : null }
 }
 
 /** Loads the library in a hidden window to see which requests the site itself makes. */
-async function watchLibraryLoad(): Promise<LogEntry[]> {
+async function watchLibraryLoad(): Promise<Obj> {
   const win = new BrowserWindow({
     show: false,
     webPreferences: {
@@ -226,12 +241,14 @@ async function watchLibraryLoad(): Promise<LogEntry[]> {
     }
   })
   log = []
+  uploads = []
   try {
-    await win.loadURL(`${HUMBLE}/home/library`).catch(() => undefined)
-    await new Promise((r) => setTimeout(r, 10_000))
-    return log.filter((e) => !e.path.includes('/_next/'))
+    await win.loadURL(`${HUMBLE}/home/library?page=2`).catch(() => undefined)
+    await new Promise((r) => setTimeout(r, 6_000))
+    return { sent: uploads, requests: log.filter((e) => e.method === 'POST') }
   } finally {
     log = null
+    uploads = null
     win.destroy()
   }
 }
@@ -272,6 +289,7 @@ async function inspect(): Promise<void> {
     const statuses: Record<string, number> = {}
     let total = 1
     const others: Obj[] = []
+    let docs: unknown = null
     for (let page = 1; page <= Math.min(total, PAGE_LIMIT); page++) {
       const { status, result } = await listLibrary(page)
       statuses[status] = (statuses[status] ?? 0) + 1
@@ -282,12 +300,14 @@ async function inspect(): Promise<void> {
       const { pagination } = rest
       if (isRecord(pagination) && typeof pagination.totalPages === 'number') {
         total = pagination.totalPages
+        docs = pagination.totalDocs
       }
-      await new Promise((r) => setTimeout(r, 300))
+      await new Promise((r) => setTimeout(r, 150))
     }
     return {
       statuses,
       totalPages: total,
+      totalDocs: docs,
       items: items.length,
       distinctIds: new Set(items.map((i) => i.id)).size,
       keys: items.flatMap(keysOf).length,
@@ -296,12 +316,140 @@ async function inspect(): Promise<void> {
     }
   })
 
+  await step('identity', async () => {
+    const bundles = list(
+      pages.get('/home/library')?.components.find((c) => c.component === 'UserLibrary')?.props
+        .bundleItems
+    ).filter(isRecord)
+    const entitlements = items.flatMap(keysOf)
+    const contentIds = items.map((i) => i.contentId)
+    const orders = list(
+      ((
+        pages.get('/home/purchases')?.components.find((c) => c.component === 'OrderHistory')?.props
+          .data as Obj | undefined
+      )?.results as unknown[]) ?? []
+    ).filter(isRecord)
+    const custom = orders.map((o) =>
+      isRecord(o.custom) && isRecord(o.custom.fields) ? o.custom.fields : {}
+    )
+    const inBundle: Obj[] = []
+    let bundlePages = 0
+    const groupShapes: unknown[] = []
+    await Promise.all(
+      [0, 1, 2].map(async (lane) => {
+        for (const b of bundles.filter((_, i) => i % 3 === lane)) {
+          const page = await readPage(
+            `/home/library/${encodeURIComponent(String(b.productEntitlementId))}`
+          )
+          const item = page.components.find((c) => isRecord(c.props.userLibraryItem))?.props
+            .userLibraryItem
+          if (!isRecord(item)) continue
+          bundlePages++
+          inBundle.push(...keysOf(item))
+          if (isRecord(item.entitlements)) groupShapes.push(item.entitlements.redemptionGroups)
+        }
+      })
+    )
+    const listed = new Set(entitlements.map((e) => e.id))
+    const revealed = entitlements.flatMap((e) =>
+      isRecord(e.redemptionData) && typeof e.redemptionData.keyFormatted === 'string'
+        ? [e.redemptionData.keyFormatted]
+        : []
+    )
+    return {
+      items: items.length,
+      distinctContentIds: new Set(contentIds).size,
+      contentIdLooksLikeMachineName: tally(
+        contentIds.map((c) => /^[a-z0-9]+(_[a-z0-9]+)+$/.test(String(c)))
+      ),
+      contentIdEndsWithSteam: tally(contentIds.map((c) => /_steam$/.test(String(c)))),
+      distinctProductEntitlements: new Set(items.map((i) => i.productEntitlementId)).size,
+      productEntitlementsThatAreBundles: new Set(
+        items
+          .map((i) => i.productEntitlementId)
+          .filter((id) => bundles.some((b) => b.productEntitlementId === id))
+      ).size,
+      entitlementIdFoundTwice: entitlements.length - listed.size,
+      revealedKeys: { total: revealed.length, distinct: new Set(revealed).size },
+      keyFormats: tally(revealed.map(stringKind)),
+      storeLinks: tally(
+        entitlements.map((e) =>
+          /\/app\/\d+/.test(String(e.customCtaUrl) + String(e.instructionsHtml))
+        )
+      ),
+      bundles: {
+        listed: bundles.length,
+        pagesRead: bundlePages,
+        namedChoiceOrMonthly: bundles.filter((b) => /choice|monthly/i.test(String(b.title))).length,
+        keys: inBundle.length,
+        keysAlsoInList: inBundle.filter((e) => listed.has(e.id)).length,
+        redemptionGroups: describe(groupShapes)
+      },
+      orders: {
+        count: orders.length,
+        orderNumber: tally(orders.map((o) => idFormat(o.orderNumber))),
+        legacyOrderId: tally(custom.map((c) => idFormat(c.legacyOrderId)))
+      }
+    }
+  })
+
+  // The committed fixtures keep this account's real machine names (order keys are faked).
+  await step('compared with old orders', async () => {
+    const path = join(process.cwd(), 'test', 'fixtures', 'captured', 'orders.json')
+    const old = extractKeys(JSON.parse(readFileSync(path, 'utf8')) as unknown[])
+    const now = new Map<unknown, Obj[]>()
+    for (const i of items) now.set(i.contentId, [...(now.get(i.contentId) ?? []), i])
+    const bundleTitles = new Set(
+      list(
+        pages.get('/home/library')?.components.find((c) => c.component === 'UserLibrary')?.props
+          .bundleItems
+      ).map((b) => (isRecord(b) ? String(b.title).trim() : ''))
+    )
+    const found = old.filter((k) => now.has(k.machineName))
+    const steam = items.filter((i) => i.type === 'steam')
+    const perName = Object.values(tally(steam.map((i) => i.contentId)))
+    const oldBundles = [...new Set(old.map((k) => k.bundle))]
+    return {
+      oldKeys: old.length,
+      oldKeyIndexes: tally(old.map((k) => k.keyindex)),
+      machineNameStillPresent: found.length,
+      missingByType: tally(
+        old.filter((k) => !now.has(k.machineName)).map((k) => (k.isSteam ? 'steam' : 'other'))
+      ),
+      titleMatches: found.filter((k) =>
+        now.get(k.machineName)?.some((i) => String(i.title).trim() === k.name)
+      ).length,
+      subTitleIsBundleName: found.filter((k) =>
+        now.get(k.machineName)?.some((i) => String(i.subTitle).trim() === k.bundle)
+      ).length,
+      oldBundleNames: oldBundles.length,
+      oldBundleNamesStillListed: oldBundles.filter((b) => b !== undefined && bundleTitles.has(b))
+        .length,
+      steamKeys: steam.length,
+      steamNamesUsedOnce: perName.filter((n) => n === 1).length,
+      steamKeysSharingAName: perName.filter((n) => n > 1).reduce((a, b) => a + b, 0),
+      fieldsOnEveryItem: Object.keys(items[0] ?? {}).filter(
+        (k) => /^[a-z][A-Za-z0-9]{0,23}$/.test(k) && items.every((i) => k in i)
+      ),
+      // Equal in two runs only when no entitlement id changed.
+      idSetDigest: createHash('sha256')
+        .update(
+          items
+            .map((i) => String(i.id))
+            .sort()
+            .join()
+        )
+        .digest('hex')
+        .slice(0, 12)
+    }
+  })
+
   await step('library item pages', async () => {
     const out: Obj = {}
     for (const [name, matches] of Object.entries(CATEGORIES)) {
       const all = items.filter((i) => matches(i, keysOf(i)))
       const seen: Obj[] = []
-      for (const item of all.slice(0, 3)) {
+      for (const item of all.slice(0, 1)) {
         const id = encodeURIComponent(String(item.productEntitlementId ?? item.id))
         const group = item.itemType === 'entitlement-group' ? 'group/' : ''
         seen.push(describePage(await readPage(`/home/library/${group}${id}`)))
@@ -360,7 +508,8 @@ export async function runDiscover(): Promise<void> {
   try {
     installGuard()
     report.sessionBefore = await sessionStatus()
-    if (report.sessionBefore === 'word:anonymous' && process.env.GIZMO_DISCOVER !== 'signed-out') {
+    // Only `sign-in` may open a window; `resume` reuses the profile's session or stops.
+    if (report.sessionBefore === 'word:anonymous' && process.env.GIZMO_DISCOVER === 'sign-in') {
       report.signIn = await openLogin()
     }
     report.sessionAfter = await sessionStatus()

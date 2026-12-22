@@ -249,3 +249,28 @@ export function isReadOnlyRequest(
   const action = Object.entries(req.headers).find(([k]) => k.toLowerCase() === 'next-action')
   return url.pathname === '/home/library' && action?.[1] === readActionId
 }
+
+/** Length and character classes of an id, e.g. `16 lower+upper+digit`. Never the id itself. */
+export function idFormat(v: unknown): string {
+  if (typeof v !== 'string') return v === null ? 'null' : typeof v
+  const classes = [
+    [/[a-z]/, 'lower'],
+    [/[A-Z]/, 'upper'],
+    [/\d/, 'digit'],
+    [/_/, 'underscore'],
+    [/-/, 'hyphen'],
+    [/[^A-Za-z0-9_-]/, 'other']
+  ] as const
+  return `${v.length} ${classes.flatMap(([re, name]) => (re.test(v) ? [name] : [])).join('+')}`
+}
+
+export function tally(values: unknown[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const v of values) out[String(v)] = (out[String(v)] ?? 0) + 1
+  return out
+}
+
+/** Form field names in a multipart body. These are fixed words in the site's own code. */
+export function multipartNames(body: string): string[] {
+  return [...body.matchAll(/name="([A-Za-z0-9_[\]$]{1,30})"/g)].map((m) => m[1])
+}

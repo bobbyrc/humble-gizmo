@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   componentProps,
   describeValues,
+  idFormat,
   isReadOnlyRequest,
+  multipartNames,
   parseFlight,
   propertyNames,
   safeFieldName,
@@ -113,6 +115,14 @@ describe('names, paths and kinds', () => {
       'www.humblebundle.com/home/library/:id'
     )
     expect(safePath('nope')).toBe('(unparseable)')
+  })
+  it('describes an id without repeating it', () => {
+    expect(idFormat('aB3dE5gH7jK9mN1p')).toBe('16 lower+upper+digit')
+    expect(idFormat(null)).toBe('null')
+  })
+  it('reads only the field names of an upload', () => {
+    const body = 'Content-Disposition: form-data; name="1_page"\r\n\r\nsecret\r\n'
+    expect(multipartNames(body)).toEqual(['1_page'])
   })
   it('names a string by kind', () => {
     expect(stringKind('steam')).toBe('word:steam')
