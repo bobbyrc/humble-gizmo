@@ -109,7 +109,7 @@ describe('App', () => {
 
   it('shows a steam account as signed out when a run stops for it', async () => {
     let emit: (e: RunEvent) => void = () => undefined
-    mockGizmo({
+    const api = mockGizmo({
       onRunEvent: vi.fn((cb: (e: RunEvent) => void) => {
         emit = cb
         return () => undefined
@@ -117,6 +117,8 @@ describe('App', () => {
     })
     await renderApp()
     await screen.findByRole('heading', { name: 'Redeem' })
+    // The shell subscribes to run events just after it appears; its own status poll shows it has.
+    await waitFor(() => expect(api.status).toHaveBeenCalledTimes(2))
     beginRunSession(1)
     act(() => emit({ type: 'stopped', reason: 'steam-signed-out' }))
     expect(await screen.findByRole('button', { name: /Steam.*Signed out/ })).toBeTruthy()
@@ -139,6 +141,32 @@ describe('App', () => {
     expect(await screen.findByText("Couldn't start. Try again.")).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByRole('heading', { name: 'Redeem' })).toBeTruthy()
+  })
+})
+
+describe('startup status failure', () => {
+  it('opens sign in with its own error when the status check rejects', async () => {
+    // The first call is App's startup check, the second is the sign-in screen's own check.
+    const status = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ humble: true, steam: true })
+    mockGizmo({
+      status,
+      getSettings: vi.fn(async () => ({ ...DEFAULT_SETTINGS, consentShown: true }))
+    })
+    await renderApp()
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByText("Couldn't start. Try again.")).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull())
+  })
+
+  it('still shows the startup error when settings fail to load', async () => {
+    mockGizmo({ getSettings: vi.fn(async () => Promise.reject(new Error('boom'))) })
+    await renderApp()
+    expect(await screen.findByText("Couldn't start. Try again.")).toBeTruthy()
   })
 })
 

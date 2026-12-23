@@ -8,36 +8,46 @@ import {
   type AppContext,
   type Platform
 } from '../../src/main/ipc/handlers'
+import type { Library } from '../../src/main/humble/humbleApi'
 import { KeyStore } from '../../src/main/store/keyStore'
 import { SettingsStore } from '../../src/main/store/settingsStore'
 import { plaintextCodec } from '../../src/main/store/codec'
 import { SessionExpiredError } from '../../src/shared/errors'
-import { ChoicePageRedirectError } from '../../src/main/humble/humbleApi'
 import type { GizmoApi } from '../../src/shared/ipc'
-import type { ChoiceMonth, OwnedData } from '../../src/shared/types'
+import type { HumbleKey, OwnedData } from '../../src/shared/types'
 import type { Clock } from '../../src/core/runner'
+import { RevealUnknownError } from '../../src/core/revealUnknown'
+import { REVEAL_UNKNOWN } from '../../src/core/steamCodes'
+import { createBackgroundCheck } from '../../src/main/backgroundCheck'
 
 const GOOD_KEY = 'AAAAA-BBBBB-CCCCC'
-const order = (gamekey: string, ...tpks: Record<string, unknown>[]): unknown => ({
-  gamekey,
-  tpkd_dict: { all_tpks: tpks }
-})
-const tpk = (
-  gamekey: string,
-  keyindex: number,
+const humbleKey = (
+  id: string,
   name: string,
-  revealed?: string
-): Record<string, unknown> => ({
-  machine_name: `m${keyindex}`,
-  gamekey,
-  keyindex,
-  human_name: name,
-  key_type_human_name: 'Steam',
-  steam_app_id: 100 + keyindex,
-  ...(revealed ? { redeemed_key_val: revealed } : {})
+  machineName: string,
+  revealedKey: string | null
+): HumbleKey => ({
+  id,
+  libraryPath: `/home/library/${id}`,
+  machineName,
+  name,
+  keyTypeName: 'Steam',
+  isSteam: true,
+  revealedKey,
+  isGift: false,
+  isExpired: false,
+  redeemable: true
 })
+// Copies, as HumbleApi returns fresh keys: exports mutate revealedKey on them.
+const library = (...keys: HumbleKey[]): Library => ({
+  keys: keys.map((k) => ({ ...k })),
+  unpickedMonths: 0,
+  failedOrders: 0
+})
+const ALPHA = humbleKey('a1', 'Alpha', 'm1', GOOD_KEY)
+const BETA = humbleKey('b2', 'Beta', 'm2', null)
 
-const owned: OwnedData = { ids: new Set(), names: new Map() }
+const owned: OwnedData = { names: new Map() }
 
 let dir: string
 let keys: KeyStore
@@ -68,14 +78,8 @@ beforeEach(async () => {
     checkForUpdates: vi.fn(async () => 'error' as const)
   }
   humble = {
-    listOrderGamekeys: vi.fn(async () => ['g1']),
-    getOrders: vi.fn(async () => ({
-      orders: [order('g1', tpk('g1', 1, 'Alpha', GOOD_KEY), tpk('g1', 2, 'Beta'))],
-      failed: []
-    })),
-    revealKey: vi.fn(async () => 'DDDDD-EEEEE-FFFFF'),
-    getChoiceMonth: vi.fn(async () => null),
-    chooseContent: vi.fn(async () => true)
+    loadLibrary: vi.fn(async () => library(ALPHA, BETA)),
+    revealKey: vi.fn(async () => 'DDDDD-EEEEE-FFFFF')
   } as never
   steam = {
     getOwned: vi.fn(async () => owned),
@@ -103,8 +107,6 @@ const EXPECTED_METHODS: Exclude<keyof GizmoApi, 'onRunEvent' | 'onLibraryProgres
   'buildReview',
   'startRun',
   'stopRun',
-  'listChoiceMonths',
-  'claimChoices',
   'openExternal',
   'history',
   'exportCsv',
@@ -121,7 +123,7 @@ describe('registerHandlers', () => {
   })
 
   it('forwards only name and service of a thrown error', async () => {
-    humble.listOrderGamekeys.mockRejectedValue(new SessionExpiredError('steam'))
+    humble.loadLibrary.mockRejectedValue(new SessionExpiredError('steam'))
     const handlers = new Map<string, (...a: unknown[]) => Promise<unknown>>()
     registerHandlers(
       { handle: (c: string, f: never) => void handlers.set(c, f) } as never,
@@ -136,7 +138,7 @@ describe('registerHandlers', () => {
   })
 
   it('createHandlers itself wraps errors', async () => {
-    humble.listOrderGamekeys.mockRejectedValue(new SessionExpiredError('humble'))
+    humble.loadLibrary.mockRejectedValue(new SessionExpiredError('humble'))
     const err = await make()
       .loadLibrary()
       .catch((e: Error) => e)
@@ -148,30 +150,33 @@ describe('registerHandlers', () => {
 
 describe('library, status, settings', () => {
   it('loadLibrary summarises keys', async () => {
-    expect(await make().loadLibrary()).toEqual({ keys: 2, steamKeys: 2, failedOrders: 0 })
+    expect(await make().loadLibrary()).toEqual({
+      keys: 2,
+      steamKeys: 2,
+      failedOrders: 0,
+      unpickedMonths: 0
+    })
   })
 
   it('loadLibrary forwards order-fetch progress to the renderer', async () => {
     const send = vi.fn()
     platform.send = send
-    humble.getOrders.mockImplementation(
-      async (_gamekeys: string[], opts: { onProgress: (d: number, t: number) => void }) => {
-        opts.onProgress(0, 2)
-        opts.onProgress(2, 2)
-        return { orders: [order('g1', tpk('g1', 1, 'Alpha', GOOD_KEY))], failed: [] }
-      }
-    )
+    humble.loadLibrary.mockImplementation(async (onProgress?: (d: number, t: number) => void) => {
+      onProgress?.(0, 2)
+      onProgress?.(2, 2)
+      return library(ALPHA)
+    })
     await make().loadLibrary()
     expect(send).toHaveBeenCalledWith('gizmo:library-progress', { done: 0, total: 2 })
     expect(send).toHaveBeenLastCalledWith('gizmo:library-progress', { done: 2, total: 2 })
   })
 
-  it('status swallows check failures', async () => {
+  it('status rejects when a check fails instead of reporting signed out', async () => {
     ;(platform.checkSignedIn as ReturnType<typeof vi.fn>).mockImplementation(async (s: string) => {
       if (s === 'steam') throw new Error('boom')
       return true
     })
-    expect(await make().status()).toEqual({ humble: true, steam: false })
+    await expect(make().status()).rejects.toThrow('GIZMO_ERR:')
   })
 
   it('storageEncrypted and settings delegate', async () => {
@@ -185,7 +190,7 @@ describe('library, status, settings', () => {
 describe('runs', () => {
   it('runs only tickable ids, in the background, with power save', async () => {
     await keys.upsert({
-      id: 'g1:2:m2',
+      id: 'b2',
       name: 'Beta',
       steamAppId: 102,
       revealedKey: null,
@@ -283,7 +288,7 @@ describe('history and export', () => {
     const res = await make().exportCsv(opts)
     expect(res).toEqual({ saved: true, path: '/tmp/out.csv' })
     expect(humble.revealKey).toHaveBeenCalledTimes(1)
-    expect(keys.get('g1:2:m2')).toMatchObject({
+    expect(keys.get('b2')).toMatchObject({
       outcome: 'pending',
       runId: 'export',
       revealedKey: 'DDDDD-EEEEE-FFFFF'
@@ -296,6 +301,166 @@ describe('history and export', () => {
     ;(platform.showSaveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(null)
     expect(await make().exportCsv({ ...opts, revealAll: false })).toEqual({ saved: false })
     expect(platform.written).toEqual([])
+  })
+
+  it('cancelling the save dialog reveals nothing and saves nothing', async () => {
+    ;(platform.showSaveDialog as ReturnType<typeof vi.fn>).mockResolvedValue(null)
+    expect(await make().exportCsv(opts)).toEqual({ saved: false })
+    expect(humble.revealKey).not.toHaveBeenCalled()
+    expect(keys.all().size).toBe(0)
+  })
+
+  it('an ownership failure reveals nothing and opens no dialog', async () => {
+    steam.getOwned.mockRejectedValueOnce(new Error('names missing'))
+    await expect(make().exportCsv({ ...opts, withOwnership: true })).rejects.toThrow('GIZMO_ERR:')
+    expect(humble.revealKey).not.toHaveBeenCalled()
+    expect(platform.showSaveDialog).not.toHaveBeenCalled()
+  })
+
+  it('saves each key before the next reveal starts', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(humbleKey('a1', 'Alpha', 'm1', null), humbleKey('b2', 'Beta', 'm2', null))
+    )
+    const onDisk: string[] = []
+    humble.revealKey.mockImplementation(async () => {
+      onDisk.push(await fs.readFile(path.join(dir, 'keys.json'), 'utf8').catch(() => ''))
+      return onDisk.length === 1 ? GOOD_KEY : 'DDDDD-EEEEE-FFFFF'
+    })
+    await make().exportCsv(opts)
+    expect(onDisk[0]).not.toContain(GOOD_KEY)
+    expect(onDisk[1]).toContain(GOOD_KEY)
+  })
+
+  it('never asks Humble for gifted or expired keys, and writes every row', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(
+        { ...humbleKey('c3', 'Gifted', 'm3', null), isGift: true },
+        { ...humbleKey('d4', 'Expired', 'm4', null), isExpired: true },
+        humbleKey('b2', 'Beta', 'm2', null)
+      )
+    )
+    await make().exportCsv(opts)
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(humble.revealKey).toHaveBeenCalledWith(expect.objectContaining({ id: 'b2' }))
+    expect(platform.written[0].data.split('\r\n').filter(Boolean)).toHaveLength(4)
+  })
+
+  it('uses a saved key text for a gifted key without asking Humble', async () => {
+    await keys.upsert({
+      id: 'c3',
+      name: 'Gifted',
+      steamAppId: null,
+      revealedKey: GOOD_KEY,
+      outcome: 'pending',
+      resultCode: null,
+      runId: 'export',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    })
+    humble.loadLibrary.mockResolvedValue(
+      library({ ...humbleKey('c3', 'Gifted', 'm3', null), isGift: true })
+    )
+    await make().exportCsv(opts)
+    expect(humble.revealKey).not.toHaveBeenCalled()
+    expect(platform.written[0].data).toContain(GOOD_KEY)
+  })
+
+  it('a failure on the second of three keys writes the first key and counts the rest', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(
+        humbleKey('a1', 'Alpha', 'm1', null),
+        humbleKey('b2', 'Beta', 'm2', null),
+        humbleKey('c3', 'Gamma', 'm3', null)
+      )
+    )
+    humble.revealKey
+      .mockResolvedValueOnce(GOOD_KEY)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue('DDDDD-EEEEE-FFFFF')
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 2 })
+    expect(humble.revealKey).toHaveBeenCalledTimes(2)
+    expect(platform.written).toHaveLength(1)
+    expect(platform.written[0].data).toContain(GOOD_KEY)
+    expect(keys.get('a1')).toMatchObject({ revealedKey: GOOD_KEY })
+  })
+
+  it('gifted and expired keys are not counted as not revealed', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(
+        { ...humbleKey('c3', 'Gifted', 'm3', null), isGift: true },
+        { ...humbleKey('d4', 'Expired', 'm4', null), isExpired: true },
+        humbleKey('b2', 'Beta', 'm2', null)
+      )
+    )
+    humble.revealKey.mockRejectedValueOnce(new Error('network'))
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(platform.written[0].data.split('\r\n').filter(Boolean)).toHaveLength(4)
+  })
+
+  it('never sends a non-redeemable key and counts it as not revealed', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library(
+        { ...humbleKey('c3', 'NoRedeem', 'm3', null), redeemable: false },
+        humbleKey('b2', 'Beta', 'm2', null)
+      )
+    )
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(humble.revealKey).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'c3' }))
+  })
+
+  it('exports a non-redeemable key that has text, without counting it', async () => {
+    humble.loadLibrary.mockResolvedValue(
+      library({ ...humbleKey('c3', 'NoRedeem', 'm3', GOOD_KEY), redeemable: false })
+    )
+    const res = await make().exportCsv(opts)
+    expect(res).toStrictEqual({ saved: true, path: '/tmp/out.csv' })
+    expect(platform.written[0].data).toContain(GOOD_KEY)
+    expect(humble.revealKey).not.toHaveBeenCalled()
+  })
+
+  it('keeps the text a run saved when an earlier reveal of the export fails', async () => {
+    humble.loadLibrary.mockResolvedValue(library(humbleKey('a0', 'Aaa', 'm0', null), BETA))
+    const h = make()
+    await h.buildReview()
+    await h.startRun(['b2'])
+    await h.__waitForRun()
+    expect(keys.get('b2')?.revealedKey).toBe('DDDDD-EEEEE-FFFFF')
+    humble.revealKey.mockClear().mockRejectedValue(new Error('offline'))
+    expect(await h.exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(platform.written[0].data).toContain('Beta,DDDDD-EEEEE-FFFFF')
+  })
+
+  it('a plain export after a run lists its keys as revealed', async () => {
+    const h = make()
+    await h.buildReview()
+    await h.startRun(['b2'])
+    await h.__waitForRun()
+    await h.exportCsv({ ...opts, includeUnrevealed: false, revealAll: false })
+    expect(platform.written[0].data).toContain('Beta,DDDDD-EEEEE-FFFFF')
+  })
+
+  it('a fully revealed export has no notRevealed field', async () => {
+    expect(await make().exportCsv(opts)).toStrictEqual({ saved: true, path: '/tmp/out.csv' })
+    expect(await make().exportCsv({ ...opts, revealAll: false })).not.toHaveProperty('notRevealed')
+  })
+
+  it('a failed write rejects the export', async () => {
+    ;(platform.writeFile as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('disk full'))
+    await expect(make().exportCsv(opts)).rejects.toThrow('GIZMO_ERR:')
+  })
+
+  it('an unknown reveal in an export records it, then the next review reloads the library', async () => {
+    humble.revealKey.mockRejectedValue(new RevealUnknownError())
+    expect(await make().exportCsv(opts)).toMatchObject({ saved: true, notRevealed: 1 })
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(keys.get('b2')).toMatchObject({
+      outcome: 'error',
+      resultCode: REVEAL_UNKNOWN,
+      revealedKey: null
+    })
+    await make().buildReview()
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(2)
   })
 
   it('includes ownership when asked', async () => {
@@ -319,180 +484,19 @@ describe('openExternal', () => {
   })
 })
 
-describe('choices', () => {
-  const choiceOrder = {
-    gamekey: 'g1',
-    created: '2026-08-01T10:00:00.000000',
-    choices_remaining: 2,
-    product: { human_name: 'Choice', category: 'subscriptioncontent', choice_url: 'x' },
-    tpkd_dict: { all_tpks: [] }
-  }
-  const month: ChoiceMonth = {
-    gamekey: 'g1',
-    name: 'Choice',
-    choiceUrl: 'x',
-    created: '',
-    usesChoices: true,
-    choicesRemaining: 2,
-    parentIdentifier: 'p',
-    games: [
-      { identifier: 'ok', title: 'Ok', rating: null, claimable: true, gamekey: 'gk' },
-      { identifier: 'nope', title: 'Nope', rating: null, claimable: false, gamekey: null }
-    ]
-  }
-  beforeEach(() => {
-    humble.getOrders.mockResolvedValue({ orders: [choiceOrder], failed: [] })
-    humble.getChoiceMonth.mockResolvedValue(month)
-  })
-
-  it('fails non-claimable and unknown games without calling chooseContent for them', async () => {
-    const h = make()
-    expect(await h.listChoiceMonths()).toEqual({ months: [month], locked: 0 })
-    const res = await h.claimChoices('g1', ['ok', 'nope', 'missing'])
-    expect(res.failed).toEqual(['nope', 'missing'])
-    expect(humble.chooseContent).toHaveBeenCalledTimes(1)
-    expect(humble.chooseContent).toHaveBeenCalledWith('gk', 'p', 'ok')
-    expect(humble.getOrders).toHaveBeenLastCalledWith(['g1'])
-  })
-
-  it('counts a redirected month as locked and keeps the others', async () => {
-    const other = { ...month, gamekey: 'g2' }
-    humble.getOrders.mockResolvedValue({
-      orders: [choiceOrder, { ...choiceOrder, gamekey: 'g2' }],
-      failed: []
-    })
-    humble.getChoiceMonth.mockImplementation(async (o: { gamekey: string }) => {
-      if (o.gamekey === 'g1') throw new ChoicePageRedirectError()
-      return other
-    })
-    const h = make()
-    await h.loadLibrary()
-    humble.listOrderGamekeys.mockClear()
-    expect(await h.listChoiceMonths()).toEqual({ months: [other], locked: 1 })
-    expect(humble.listOrderGamekeys).toHaveBeenCalledTimes(1)
-  })
-
-  it('checks the session once however many months redirect', async () => {
-    humble.getOrders.mockResolvedValue({
-      orders: [choiceOrder, { ...choiceOrder, gamekey: 'g2' }],
-      failed: []
-    })
-    humble.getChoiceMonth.mockRejectedValue(new ChoicePageRedirectError())
-    const h = make()
-    await h.loadLibrary()
-    humble.listOrderGamekeys.mockClear()
-    expect(await h.listChoiceMonths()).toEqual({ months: [], locked: 2 })
-    expect(humble.listOrderGamekeys).toHaveBeenCalledTimes(1)
-  })
-
-  it('rethrows SessionExpiredError when the redirect is a real sign-out', async () => {
-    humble.getChoiceMonth.mockRejectedValue(new ChoicePageRedirectError())
-    const h = make()
-    await h.loadLibrary()
-    humble.listOrderGamekeys.mockRejectedValue(new SessionExpiredError('humble'))
-    await expect(h.listChoiceMonths()).rejects.toThrow('SessionExpiredError')
-  })
-
-  it('records false and thrown results as failed but rethrows session expiry', async () => {
-    const h = make()
-    await h.listChoiceMonths()
-    humble.chooseContent.mockResolvedValueOnce(false)
-    expect((await h.claimChoices('g1', ['ok'])).failed).toEqual(['ok'])
-    humble.chooseContent.mockRejectedValueOnce(new Error('x'))
-    expect((await h.claimChoices('g1', ['ok'])).failed).toEqual(['ok'])
-    humble.chooseContent.mockRejectedValueOnce(new SessionExpiredError('humble'))
-    await expect(h.claimChoices('g1', ['ok'])).rejects.toThrow('SessionExpiredError')
-  })
-})
-
-describe('choice month concurrency', () => {
-  const choiceOrder = (gamekey: string): Record<string, unknown> => ({
-    gamekey,
-    created: '2026-08-01T10:00:00.000000',
-    choices_remaining: 1,
-    product: { human_name: 'Choice', category: 'subscriptioncontent', choice_url: 'x' },
-    tpkd_dict: { all_tpks: [] }
-  })
-  const monthFor = (gamekey: string): ChoiceMonth => ({
-    gamekey,
-    name: gamekey,
-    choiceUrl: 'x',
-    created: '',
-    usesChoices: true,
-    choicesRemaining: 1,
-    parentIdentifier: 'p',
-    games: []
-  })
-  const deferred = <T>(): { promise: Promise<T>; resolve: (v: T) => void } => {
-    let resolve!: (v: T) => void
-    const promise = new Promise<T>((r) => (resolve = r))
-    return { promise, resolve }
-  }
-
-  it('returns months in order with at most 4 month fetches in flight', async () => {
-    const gamekeys = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']
-    humble.getOrders.mockResolvedValue({ orders: gamekeys.map(choiceOrder), failed: [] })
-    const pending = new Map(gamekeys.map((g) => [g, deferred<ChoiceMonth>()]))
-    let inFlight = 0
-    let peak = 0
-    humble.getChoiceMonth.mockImplementation(async (o: { gamekey: string }) => {
-      inFlight++
-      peak = Math.max(peak, inFlight)
-      try {
-        return await pending.get(o.gamekey)!.promise
-      } finally {
-        inFlight--
-      }
-    })
-    const h = make()
-    await h.loadLibrary()
-    const listing = h.listChoiceMonths()
-    // Resolve in reverse order so the result order can only come from the input order.
-    await vi.waitFor(() => expect(humble.getChoiceMonth).toHaveBeenCalledTimes(4))
-    expect(peak).toBe(4)
-    for (const g of [...gamekeys].reverse()) {
-      pending.get(g)!.resolve(monthFor(g))
-      await new Promise((r) => setImmediate(r))
-    }
-    expect(await listing).toEqual({ months: gamekeys.map(monthFor), locked: 0 })
-    expect(peak).toBe(4)
-  })
-
-  it('checks the session once when concurrent months redirect, and counts each as locked', async () => {
-    humble.getOrders.mockResolvedValue({
-      orders: [
-        choiceOrder('g1'),
-        choiceOrder('g2'),
-        choiceOrder('g3'),
-        choiceOrder('g4'),
-        choiceOrder('g5')
-      ],
-      failed: []
-    })
-    humble.getChoiceMonth.mockRejectedValue(new ChoicePageRedirectError())
-    const h = make()
-    await h.loadLibrary()
-    humble.listOrderGamekeys.mockClear()
-    expect(await h.listChoiceMonths()).toEqual({ months: [], locked: 5 })
-    expect(humble.listOrderGamekeys).toHaveBeenCalledTimes(1)
-  })
-})
-
 describe('library and ownership caches', () => {
   it('loadLibrary without refresh reuses the cached library and fetches orders once', async () => {
     const h = make()
-    expect(await h.loadLibrary()).toEqual({ keys: 2, steamKeys: 2, failedOrders: 0 })
-    expect(await h.loadLibrary()).toEqual({ keys: 2, steamKeys: 2, failedOrders: 0 })
-    expect(humble.listOrderGamekeys).toHaveBeenCalledTimes(1)
-    expect(humble.getOrders).toHaveBeenCalledTimes(1)
+    expect(await h.loadLibrary()).toMatchObject({ keys: 2, steamKeys: 2, failedOrders: 0 })
+    expect(await h.loadLibrary()).toMatchObject({ keys: 2, steamKeys: 2, failedOrders: 0 })
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(1)
   })
 
   it('loadLibrary with refresh refetches orders', async () => {
     const h = make()
     await h.loadLibrary()
     await h.loadLibrary({ refresh: true })
-    expect(humble.listOrderGamekeys).toHaveBeenCalledTimes(2)
-    expect(humble.getOrders).toHaveBeenCalledTimes(2)
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(2)
   })
 
   it('buildReview reuses the owned list until the library is reloaded', async () => {
@@ -546,7 +550,7 @@ describe('deleteAllData', () => {
     expect(platform.signOut).toHaveBeenCalledWith('humble')
     expect(platform.signOut).toHaveBeenCalledWith('steam')
     await h.loadLibrary()
-    expect(humble.listOrderGamekeys).toHaveBeenCalledTimes(1)
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -601,7 +605,7 @@ describe('fix round 1', () => {
 
   it('exportCsv revealAll keeps an existing record outcome and adds the key', async () => {
     await keys.upsert({
-      id: 'g1:2:m2',
+      id: 'b2',
       name: 'Beta',
       steamAppId: 102,
       revealedKey: null,
@@ -617,38 +621,10 @@ describe('fix round 1', () => {
       revealAll: true,
       withOwnership: false
     })
-    expect(keys.get('g1:2:m2')).toMatchObject({
+    expect(keys.get('b2')).toMatchObject({
       outcome: 'error',
       revealedKey: 'DDDDD-EEEEE-FFFFF'
     })
-  })
-
-  it('claimChoices removes claimed games from the cache and survives a refresh failure', async () => {
-    const choiceOrder = {
-      gamekey: 'g1',
-      created: '2026-08-01T10:00:00.000000',
-      choices_remaining: 2,
-      product: { human_name: 'C', category: 'subscriptioncontent', choice_url: 'x' },
-      tpkd_dict: { all_tpks: [] }
-    }
-    const month: ChoiceMonth = {
-      gamekey: 'g1',
-      name: 'C',
-      choiceUrl: 'x',
-      created: '',
-      usesChoices: true,
-      choicesRemaining: 2,
-      parentIdentifier: 'p',
-      games: [{ identifier: 'ok', title: 'Ok', rating: null, claimable: true, gamekey: 'gk' }]
-    }
-    humble.getOrders.mockResolvedValue({ orders: [choiceOrder], failed: [] })
-    humble.getChoiceMonth.mockResolvedValue(month)
-    const h = make()
-    await h.listChoiceMonths()
-    humble.getOrders.mockRejectedValue(new Error('refresh failed'))
-    expect(await h.claimChoices('g1', ['ok'])).toEqual({ failed: [] })
-    expect((await h.claimChoices('g1', ['ok'])).failed).toEqual(['ok'])
-    expect(humble.chooseContent).toHaveBeenCalledTimes(1)
   })
 
   it('deleteAllData stops an active run and tolerates sign-out errors', async () => {
@@ -761,35 +737,28 @@ describe('peekWillRedeemIds and reset notification', () => {
     expect(steam.registerKey).toHaveBeenCalled()
   })
 
-  it('leaves the choice-months cache intact', async () => {
-    const choiceMonth: ChoiceMonth = {
-      gamekey: 'g1',
-      name: 'Choice',
-      choiceUrl: 'x',
-      created: '',
-      usesChoices: true,
-      choicesRemaining: 1,
-      parentIdentifier: 'p',
-      games: [{ identifier: 'ok', title: 'Ok', rating: null, claimable: true, gamekey: 'gk' }]
-    }
-    humble.getOrders.mockResolvedValue({
-      orders: [
-        {
-          gamekey: 'g1',
-          created: '2026-08-01T10:00:00.000000',
-          choices_remaining: 1,
-          product: { human_name: 'Choice', category: 'subscriptioncontent', choice_url: 'x' },
-          tpkd_dict: { all_tpks: [] }
-        }
-      ],
-      failed: []
+  it('peekWillRedeemIds rejects while the library is incomplete', async () => {
+    humble.loadLibrary.mockResolvedValueOnce({ ...library(ALPHA, BETA), failedOrders: 1 })
+    await expect(make().peekWillRedeemIds()).rejects.toThrow('library incomplete')
+  })
+
+  it('peekWillRedeemIds writes nothing and leaves the library cache empty', async () => {
+    await keys.upsert({
+      id: 'b2',
+      name: 'Beta',
+      steamAppId: 102,
+      revealedKey: null,
+      outcome: 'redeemed',
+      resultCode: 1,
+      runId: 'old',
+      updatedAt: '2026-01-01T00:00:00.000Z'
     })
-    humble.getChoiceMonth.mockResolvedValue(choiceMonth)
+    const before = JSON.stringify([...keys.all()])
     const h = make()
-    await h.listChoiceMonths()
     await h.peekWillRedeemIds()
-    expect(await h.claimChoices('g1', ['ok'])).toEqual({ failed: [] })
-    expect(humble.chooseContent).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify([...keys.all()])).toBe(before)
+    await h.buildReview()
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(2)
   })
 
   it('deleteAllData reports the default settings to onSettingsChanged', async () => {
@@ -813,5 +782,230 @@ describe('peekWillRedeemIds and reset notification', () => {
       keepInBackground: false,
       launchAtLogin: false
     })
+  })
+})
+
+describe('history rekey and failed refresh', () => {
+  it('rekey runs before the first review, so an old redeemed record shows as done under the new id', async () => {
+    await keys.upsert({
+      id: 'g1:2:m2',
+      name: 'Beta',
+      steamAppId: 102,
+      revealedKey: null,
+      outcome: 'redeemed',
+      resultCode: 1,
+      runId: 'old',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    })
+    const review = await make().buildReview()
+    expect(review.find((r) => r.key.name === 'Beta')).toMatchObject({
+      group: 'done_before',
+      key: { id: 'b2' }
+    })
+    expect(keys.get('g1:2:m2')).toBeUndefined()
+    expect(keys.get('b2')).toMatchObject({ outcome: 'redeemed' })
+  })
+
+  it('a failed rekey keeps the old cache', async () => {
+    const h = make()
+    await h.loadLibrary()
+    humble.loadLibrary.mockResolvedValueOnce(library(ALPHA))
+    vi.spyOn(keys, 'rekey').mockRejectedValueOnce(new Error('disk full'))
+    await expect(h.loadLibrary({ refresh: true })).rejects.toThrow('GIZMO_ERR:')
+    expect(await h.loadLibrary()).toMatchObject({ keys: 2 })
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(2)
+  })
+
+  it('an unknown reveal in a run records it, stops the run, and the next review reloads', async () => {
+    humble.revealKey.mockRejectedValue(new RevealUnknownError())
+    const h = make()
+    const review = await h.buildReview()
+    const beta = review.find((r) => r.key.name === 'Beta')!
+    await h.startRun([beta.key.id])
+    await h.__waitForRun()
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(events.at(-1)).toEqual({ type: 'stopped', reason: 'error' })
+    expect(keys.get('b2')).toMatchObject({
+      outcome: 'error',
+      resultCode: REVEAL_UNKNOWN,
+      revealedKey: null
+    })
+    expect(keys.get('b2')?.runId).toMatch(/^[0-9a-f-]{36}$/)
+    await h.buildReview()
+    expect(humble.loadLibrary).toHaveBeenCalledTimes(2)
+  })
+
+  it('getOwned rejecting makes buildReview reject, never an all-ticked list', async () => {
+    steam.getOwned.mockRejectedValueOnce(new Error('names missing'))
+    await expect(make().buildReview()).rejects.toThrow('GIZMO_ERR:')
+  })
+})
+
+describe('scheduled check across a history rekey', () => {
+  it('baselines, then announces nothing once the user load migrates the history', async () => {
+    await keys.upsert({
+      id: 'g1:2:m2',
+      name: 'Beta',
+      steamAppId: 102,
+      revealedKey: null,
+      outcome: 'redeemed',
+      resultCode: 1,
+      runId: 'old',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    })
+    const h = make()
+    const check = createBackgroundCheck({
+      isRunActive: () => h.isRunActive(),
+      peekWillRedeemIds: () => h.peekWillRedeemIds()
+    }).check
+    expect(await check()).toBe(0)
+    await h.loadLibrary({ refresh: true })
+    expect(keys.get('b2')).toMatchObject({ outcome: 'redeemed' })
+    expect(await check()).toBe(0)
+  })
+})
+
+type Deferred<T> = { promise: Promise<T>; resolve(v: T): void; reject(e: unknown): void }
+const deferred = <T = void>(): Deferred<T> => {
+  let resolve: (v: T) => void = () => undefined
+  let reject: (e: unknown) => void = () => undefined
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+describe('a run and a reveal-all export exclude each other', () => {
+  const revealOpts = {
+    steamOnly: true,
+    includeRevealed: true,
+    includeUnrevealed: true,
+    revealAll: true,
+    withOwnership: false
+  }
+
+  it('a reveal-all export rejects during a run, reveals nothing and opens no dialog', async () => {
+    const gate = deferred<number>()
+    steam.registerKey.mockImplementation(() => gate.promise)
+    const h = make()
+    const review = await h.buildReview()
+    await h.startRun([review.find((r) => r.key.name === 'Alpha')!.key.id])
+    await vi.waitFor(() => expect(steam.registerKey).toHaveBeenCalled())
+    await expect(h.exportCsv(revealOpts)).rejects.toThrow('GIZMO_ERR:')
+    expect(humble.revealKey).not.toHaveBeenCalled()
+    expect(platform.showSaveDialog).not.toHaveBeenCalled()
+    gate.resolve(1)
+    await h.__waitForRun()
+  })
+
+  it('a run rejects while a reveal-all export is revealing, and the runner reveals nothing', async () => {
+    const gate = deferred<string>()
+    const started = deferred()
+    humble.revealKey.mockImplementation(() => {
+      started.resolve()
+      return gate.promise
+    })
+    const h = make()
+    const review = await h.buildReview()
+    const beta = review.find((r) => r.key.name === 'Beta')!
+    const exporting = h.exportCsv(revealOpts)
+    await started.promise
+    await expect(h.startRun([beta.key.id])).rejects.toThrow('GIZMO_ERR:')
+    gate.resolve('DDDDD-EEEEE-FFFFF')
+    await exporting
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(steam.registerKey).not.toHaveBeenCalled()
+  })
+
+  it('a second reveal-all export rejects while one is revealing', async () => {
+    const gate = deferred<string>()
+    const started = deferred()
+    humble.revealKey.mockImplementation(() => {
+      started.resolve()
+      return gate.promise
+    })
+    const h = make()
+    const first = h.exportCsv(revealOpts)
+    await started.promise
+    await expect(h.exportCsv(revealOpts)).rejects.toThrow('GIZMO_ERR:')
+    expect(platform.showSaveDialog).toHaveBeenCalledTimes(1)
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    gate.resolve('DDDDD-EEEEE-FFFFF')
+    await first
+  })
+
+  it('a run started while the save dialog is open makes the export reject without revealing', async () => {
+    const dialog = deferred<string | null>()
+    const dialogOpened = deferred()
+    ;(platform.showSaveDialog as ReturnType<typeof vi.fn>).mockImplementationOnce(() => {
+      dialogOpened.resolve()
+      return dialog.promise
+    })
+    const gate = deferred<number>()
+    steam.registerKey.mockImplementation(() => gate.promise)
+    const h = make()
+    const review = await h.buildReview()
+    const exporting = h.exportCsv(revealOpts).catch((e: Error) => e)
+    await dialogOpened.promise
+    await h.startRun([review.find((r) => r.key.name === 'Alpha')!.key.id])
+    await vi.waitFor(() => expect(steam.registerKey).toHaveBeenCalled())
+    dialog.resolve('/tmp/out.csv')
+    const err = await exporting
+    expect((err as Error).message).toContain('GIZMO_ERR:')
+    expect(humble.revealKey).not.toHaveBeenCalled()
+    expect(platform.written).toEqual([])
+    gate.resolve(1)
+    await h.__waitForRun()
+  })
+
+  it('an export without reveal-all works during a run', async () => {
+    const gate = deferred<number>()
+    steam.registerKey.mockImplementation(() => gate.promise)
+    const h = make()
+    const review = await h.buildReview()
+    await h.startRun([review.find((r) => r.key.name === 'Alpha')!.key.id])
+    await vi.waitFor(() => expect(steam.registerKey).toHaveBeenCalled())
+    expect(await h.exportCsv({ ...revealOpts, revealAll: false })).toEqual({
+      saved: true,
+      path: '/tmp/out.csv'
+    })
+    gate.resolve(1)
+    await h.__waitForRun()
+  })
+
+  it('deleteAllData during a reveal-all export reveals no further key and leaves no record', async () => {
+    const gate = deferred<string>()
+    const started = deferred()
+    humble.revealKey.mockImplementation(() => {
+      started.resolve()
+      return gate.promise
+    })
+    humble.loadLibrary.mockResolvedValue(
+      library(humbleKey('a1', 'Alpha', 'm1', null), humbleKey('b2', 'Beta', 'm2', null))
+    )
+    const h = make()
+    const exporting = h.exportCsv(revealOpts)
+    await started.promise
+    const deleting = h.deleteAllData()
+    gate.resolve(GOOD_KEY)
+    expect(await exporting).toMatchObject({ saved: true, notRevealed: 1 })
+    await deleting
+    expect(humble.revealKey).toHaveBeenCalledTimes(1)
+    expect(keys.all().size).toBe(0)
+  })
+
+  it('a run can start after a reveal-all export ends, normally or by failure', async () => {
+    const h = make()
+    await h.exportCsv(revealOpts)
+    await expect(h.startRun([])).resolves.toBeUndefined()
+    await h.__waitForRun()
+    // a key not saved yet, so the second export has to reveal it
+    humble.loadLibrary.mockResolvedValue(library(humbleKey('c3', 'Gamma', 'm3', null)))
+    await h.loadLibrary({ refresh: true })
+    humble.revealKey.mockRejectedValueOnce(new Error('network'))
+    expect(await h.exportCsv(revealOpts)).toMatchObject({ saved: true, notRevealed: 1 })
+    await expect(h.startRun([])).resolves.toBeUndefined()
+    await h.__waitForRun()
   })
 })

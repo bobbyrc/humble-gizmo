@@ -66,31 +66,23 @@ const BUNDLES = [
   'Humble Choice — January 2024',
   'Humble Tabletop Bundle'
 ]
-const pad = (n: number): string => String(n).padStart(2, '0')
-const purchased = (i: number): string =>
-  `${2012 + ((i * 5) % 13)}-${pad(1 + ((i * 7) % 12))}-${pad(1 + ((i * 11) % 28))}`
-
 let seq = 0
-function key(name: string, i: number, revealed: boolean): HumbleKey {
+function key(name: string, i: number, revealed: boolean, redeemable = true): HumbleKey {
   const n = seq++
   const machineName = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + (n % 3)
-  const gamekey = 'GK' + (1000 + (n % 220)).toString(36).toUpperCase() + 'x'
-  const keyindex = Math.floor(n / 220)
   return {
-    id: `${gamekey}:${keyindex}:${machineName}`,
-    gamekey,
-    keyindex,
+    id: `k-${n}`,
+    libraryPath: `/home/library/k-${n}`,
     machineName,
     name,
     keyTypeName: 'Steam',
     isSteam: true,
-    steamAppId: 100000 + n * 37,
     revealedKey: revealed ? `A${n}B2C-D3E4F-G5H6J` : null,
     isGift: false,
     isExpired: false,
-    bundle: BUNDLES[i % BUNDLES.length],
-    purchased: purchased(i)
-  } as HumbleKey
+    redeemable,
+    bundle: BUNDLES[i % BUNDLES.length]
+  }
 }
 
 function buildReview(): ReviewItem[] {
@@ -100,12 +92,14 @@ function buildReview(): ReviewItem[] {
   const add = (
     count: number,
     group: ReviewGroup,
-    f: (j: number) => Partial<ReviewItem> & { revealed?: boolean; name?: string }
+    f: (
+      j: number
+    ) => Partial<ReviewItem> & { revealed?: boolean; name?: string; redeemable?: boolean }
   ): void => {
     for (let j = 0; j < count; j++, i++) {
-      const { revealed, name, ...rest } = f(j)
+      const { revealed, name, redeemable, ...rest } = f(j)
       out.push({
-        key: key(name ?? NAMES[i % NAMES.length], i, revealed ?? false),
+        key: key(name ?? NAMES[i % NAMES.length], i, revealed ?? false, redeemable ?? true),
         group,
         ticked: false,
         tickable: true,
@@ -129,6 +123,11 @@ function buildReview(): ReviewItem[] {
     tickable: j >= 3
   }))
   add(40, 'done_before', () => ({ tickable: false, revealed: true }))
+  add(1, 'will_redeem', () => ({
+    tickable: false,
+    redeemable: false,
+    reasons: ['unavailable']
+  }))
   return out
 }
 
@@ -172,6 +171,7 @@ export function fakeGizmo(scenario: string): GizmoApi {
   let libraryLoaded = false
   const emit = (e: RunEvent): void => listeners.forEach((l) => l(e))
   const failedOrders = scenario === 'review-warn' ? 3 : 0
+  const unpickedMonths = scenario === 'review-warn' ? 2 : 0
   const cycle: [Exclude<Outcome, 'pending'>, number | null][] = [
     ['redeemed', null],
     ['redeemed', null],
@@ -195,14 +195,15 @@ export function fakeGizmo(scenario: string): GizmoApi {
     },
     status: async () => ({ ...signed }),
     loadLibrary: async (opts) => {
-      if (libraryLoaded && !opts?.refresh) return { keys: 640, steamKeys: 519, failedOrders }
+      if (libraryLoaded && !opts?.refresh)
+        return { keys: 640, steamKeys: 519, failedOrders, unpickedMonths }
       // Set only once the load finishes: StrictMode runs the Review effect twice, and the second call must not skip progress.
       for (let done = 40; done <= 480; done += 40) {
         await sleep(150)
         progressListeners.forEach((l) => l({ done, total: 480 }))
       }
       libraryLoaded = true
-      return { keys: 640, steamKeys: 519, failedOrders }
+      return { keys: 640, steamKeys: 519, failedOrders, unpickedMonths }
     },
     buildReview: async () => {
       if (scenario === 'empty') return []
@@ -258,8 +259,6 @@ export function fakeGizmo(scenario: string): GizmoApi {
         progressListeners.delete(cb)
       }
     },
-    listChoiceMonths: async () => ({ months: [], locked: 0 }),
-    claimChoices: async () => ({ failed: [] }),
     openExternal: async () => undefined,
     history: async () => history(),
     exportCsv: async () => ({ saved: false }),

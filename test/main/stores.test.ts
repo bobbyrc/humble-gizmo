@@ -6,7 +6,8 @@ import { readJson } from '../../src/main/store/atomicJson'
 import { KeyStore } from '../../src/main/store/keyStore'
 import { SettingsStore } from '../../src/main/store/settingsStore'
 import { plaintextCodec, type SecretCodec } from '../../src/main/store/codec'
-import { DEFAULT_SETTINGS, type KeyRecord } from '../../src/shared/types'
+import { planHistoryMoves } from '../../src/core/migrateHistory'
+import { DEFAULT_SETTINGS, type HumbleKey, type KeyRecord } from '../../src/shared/types'
 
 const reverseCodec: SecretCodec = {
   encrypted: true,
@@ -156,5 +157,108 @@ describe('readJson', () => {
     expect(err).toBeInstanceOf(Error)
     expect(err?.message).toContain('corrupt JSON')
     expect(err?.message).not.toContain('AAAAA')
+  })
+})
+
+describe('KeyStore rekey', () => {
+  const oldRec = (id: string, revealedKey: string | null): KeyRecord => rec(id, revealedKey)
+  const libKey = (id: string, machineName: string, revealedKey: string): HumbleKey => ({
+    id,
+    libraryPath: `/home/library/${id}`,
+    machineName,
+    name: 'Game',
+    keyTypeName: 'Steam',
+    isSteam: true,
+    revealedKey,
+    isGift: false,
+    isExpired: false,
+    redeemable: true
+  })
+  const keys = [
+    libKey('n-a', 'game_a', 'AAAAA-BBBBB-CCCCC'),
+    libKey('n-b', 'game_b', 'DDDDD-EEEEE-FFFFF')
+  ]
+
+  it('moves records, keeps a backup of the original file, and reopens with new ids', async () => {
+    const s = await KeyStore.open(dir, reverseCodec)
+    await s.upsert(oldRec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'))
+    await s.upsert(oldRec('gk1:1:game_b', 'DDDDD-EEEEE-FFFFF'))
+    const original = await fs.readFile(path.join(dir, 'keys.json'))
+    await s.rekey(planHistoryMoves(s.all(), keys))
+    expect(s.get('n-a')?.revealedKey).toBe('AAAAA-BBBBB-CCCCC')
+    expect(s.get('gk1:0:game_a')).toBeUndefined()
+
+    const backup = path.join(dir, 'keys.before-relaunch.json')
+    expect(await fs.readFile(backup)).toEqual(original)
+    expect(original.toString('utf8')).not.toContain('AAAAA-BBBBB-CCCCC')
+
+    const again = await KeyStore.open(dir, reverseCodec)
+    expect([...again.all().keys()].sort()).toEqual(['n-a', 'n-b'])
+    expect(again.get('n-a')).toEqual({ ...rec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'), id: 'n-a' })
+  })
+
+  it('does nothing the second time', async () => {
+    const s = await KeyStore.open(dir, reverseCodec)
+    await s.upsert(oldRec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'))
+    await s.rekey(planHistoryMoves(s.all(), keys))
+    const backup = await fs.readFile(path.join(dir, 'keys.before-relaunch.json'))
+    const file = await fs.readFile(path.join(dir, 'keys.json'))
+    await s.rekey(planHistoryMoves(s.all(), keys))
+    expect(await fs.readFile(path.join(dir, 'keys.before-relaunch.json'))).toEqual(backup)
+    expect(await fs.readFile(path.join(dir, 'keys.json'))).toEqual(file)
+    expect(s.all().size).toBe(1)
+  })
+
+  it('keeps an upsert queued at the same time as rekey', async () => {
+    const s = await KeyStore.open(dir, plaintextCodec)
+    await s.upsert(oldRec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'))
+    await Promise.all([
+      s.upsert(rec('fresh', 'ZZZZZ-YYYYY-XXXXX')),
+      s.rekey(planHistoryMoves(s.all(), keys))
+    ])
+    const again = await KeyStore.open(dir, plaintextCodec)
+    expect([...again.all().keys()].sort()).toEqual(['fresh', 'n-a'])
+  })
+
+  it('leaves memory and keys.json untouched when the backup fails', async () => {
+    const s = await KeyStore.open(dir, plaintextCodec)
+    await s.upsert(oldRec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'))
+    const file = await fs.readFile(path.join(dir, 'keys.json'))
+    await fs.mkdir(path.join(dir, 'keys.before-relaunch.json.tmp'))
+    await expect(s.rekey(planHistoryMoves(s.all(), keys))).rejects.toThrow()
+    expect(s.get('gk1:0:game_a')?.revealedKey).toBe('AAAAA-BBBBB-CCCCC')
+    expect(s.all().size).toBe(1)
+    expect(await fs.readFile(path.join(dir, 'keys.json'))).toEqual(file)
+  })
+
+  it('a later rekey with a move still leaves the backup as the original file', async () => {
+    const s = await KeyStore.open(dir, reverseCodec)
+    await s.upsert(oldRec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'))
+    const original = await fs.readFile(path.join(dir, 'keys.json'))
+    await s.rekey(planHistoryMoves(s.all(), keys))
+    await s.upsert(oldRec('gk1:1:game_b', 'DDDDD-EEEEE-FFFFF'))
+    await s.rekey(planHistoryMoves(s.all(), keys))
+    expect(s.get('n-b')?.revealedKey).toBe('DDDDD-EEEEE-FFFFF')
+    expect(await fs.readFile(path.join(dir, 'keys.before-relaunch.json'))).toEqual(original)
+  })
+
+  it('deleteAll removes the backup too', async () => {
+    const s = await KeyStore.open(dir, plaintextCodec)
+    await s.upsert(oldRec('gk1:0:game_a', 'AAAAA-BBBBB-CCCCC'))
+    await s.rekey(planHistoryMoves(s.all(), keys))
+    await s.deleteAll()
+    const files = await fs.readdir(dir)
+    expect(files.filter((f) => f.startsWith('keys'))).toEqual([])
+  })
+})
+
+describe('KeyStore upsert', () => {
+  it('a null key text keeps the saved text, also after reopening', async () => {
+    const s = await KeyStore.open(dir, plaintextCodec)
+    await s.upsert(rec('a', 'AAAAA-BBBBB-CCCCC'))
+    await s.upsert({ ...rec('a', null), outcome: 'error', resultCode: -3 })
+    expect(s.get('a')).toMatchObject({ revealedKey: 'AAAAA-BBBBB-CCCCC', outcome: 'error' })
+    const again = await KeyStore.open(dir, plaintextCodec)
+    expect(again.get('a')?.revealedKey).toBe('AAAAA-BBBBB-CCCCC')
   })
 })

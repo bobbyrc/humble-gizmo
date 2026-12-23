@@ -1,5 +1,5 @@
 import type { ReviewItem } from '../../../shared/types'
-import { UNREVEALED_LABEL } from '../../../shared/copy'
+import { UNAVAILABLE_LABEL, UNREVEALED_LABEL } from '../../../shared/copy'
 import { Checkbox, Pill } from '../ui'
 
 export function ReviewRow({
@@ -12,7 +12,7 @@ export function ReviewRow({
   onToggle: (checked: boolean) => void
 }): React.JSX.Element {
   const { reasons, key } = item
-  const from = [key.bundle, key.purchased?.slice(0, 4)].filter(Boolean).join(' · ') || '—'
+  const from = key.bundle || '—'
   // The row is a grid; the Checkbox wrapper is display: contents so input and label take columns 1-2.
   return (
     <>
@@ -23,6 +23,7 @@ export function ReviewRow({
       <span className="review-row-pills">
         {reasons.includes('unrevealed') && <Pill tone="warn">{UNREVEALED_LABEL}</Pill>}
         {reasons.includes('duplicate') && <Pill tone="muted">duplicate</Pill>}
+        {reasons.includes('unavailable') && <Pill tone="muted">{UNAVAILABLE_LABEL}</Pill>}
         {item.group === 'maybe_owned' && item.matchedName && (
           <span className="review-match" title={item.matchedName}>
             {item.matchedName}

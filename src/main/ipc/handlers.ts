@@ -1,16 +1,18 @@
 import type { IpcMain } from 'electron'
-import { extractKeys, steamKeys } from '../../core/keys'
+import { steamKeys } from '../../core/keys'
 import { buildReviewList, EXPORT_RUN_ID } from '../../core/review'
 import { classifyOwnership } from '../../core/ownership'
-import { findChoiceOrders } from '../../core/choice'
 import { selectExportKeys, toExportCsv } from '../../core/export'
+import { applyHistoryMoves, planHistoryMoves } from '../../core/migrateHistory'
+import { RevealUnknownError } from '../../core/revealUnknown'
+import { REVEAL_UNKNOWN } from '../../core/steamCodes'
 import { RedeemRunner, systemClock, type Clock } from '../../core/runner'
 import { ServiceChangedError, SessionExpiredError } from '../../shared/errors'
 import type { GizmoApi } from '../../shared/ipc'
 import {
   DEFAULT_SETTINGS,
-  type ChoiceMonth,
   type HumbleKey,
+  type KeyRecord,
   type OwnedData,
   type Ownership,
   type ReviewItem,
@@ -18,7 +20,7 @@ import {
   type Service,
   type Settings
 } from '../../shared/types'
-import { ChoicePageRedirectError, type HumbleApi } from '../humble/humbleApi'
+import type { HumbleApi, Library } from '../humble/humbleApi'
 import type { SteamApi } from '../steam/steamApi'
 import type { KeyStore } from '../store/keyStore'
 import type { SettingsStore } from '../store/settingsStore'
@@ -36,10 +38,7 @@ export type Platform = {
 }
 
 export type AppContext = {
-  humble: Pick<
-    HumbleApi,
-    'listOrderGamekeys' | 'getOrders' | 'revealKey' | 'getChoiceMonth' | 'chooseContent'
-  >
+  humble: Pick<HumbleApi, 'loadLibrary' | 'revealKey'>
   steam: Pick<SteamApi, 'getOwned' | 'registerKey'>
   keys: KeyStore
   settings: SettingsStore
@@ -76,8 +75,6 @@ const IPC_METHODS = [
   'buildReview',
   'startRun',
   'stopRun',
-  'listChoiceMonths',
-  'claimChoices',
   'openExternal',
   'history',
   'exportCsv',
@@ -141,41 +138,104 @@ function exportName(d: Date): string {
   return `humble-keys-${date}-${time}.csv`
 }
 
-type Library = { orders: unknown[]; keys: HumbleKey[]; failedOrders: number }
-
 export function createHandlers(ctx: AppContext): Handlers {
   const { humble, steam, keys, settings, platform } = ctx
   const clock = ctx.clock ?? systemClock
 
   let library: Library | null = null
   let review: ReviewItem[] | null = null
-  let months = new Map<string, ChoiceMonth>()
   let owned: OwnedData | null = null
   let activeRunner: RedeemRunner | null = null
   let runDone: Promise<void> = Promise.resolve()
+  // Set while a reveal-all export is revealing; a run and a second such export must wait.
+  let exportDone: Promise<void> | null = null
+  let stopExport = false
+
+  const assertIdle = (): void => {
+    if (activeRunner !== null || exportDone !== null) {
+      throw new Error('A run or export is already active')
+    }
+  }
 
   const clearCaches = (): void => {
     library = null
     review = null
-    months = new Map()
     owned = null
   }
 
   const loadLibrary = async (): Promise<Library> => {
-    const gamekeys = await humble.listOrderGamekeys()
-    const { orders, failed } = await humble.getOrders(gamekeys, {
-      onProgress: (done, total) => platform.send('gizmo:library-progress', { done, total })
-    })
-    const lib: Library = { orders, keys: extractKeys(orders), failedOrders: failed.length }
+    const lib = await humble.loadLibrary((done, total) =>
+      platform.send('gizmo:library-progress', { done, total })
+    )
+    // Saved records follow their keys to new ids before any review reads them.
+    await keys.rekey(planHistoryMoves(keys.all(), lib.keys))
     library = lib
     review = null
-    months = new Map()
     owned = null
     return lib
   }
 
   const requireLibrary = async (): Promise<Library> => library ?? loadLibrary()
   const requireOwned = async (): Promise<OwnedData> => owned ?? (owned = await steam.getOwned())
+
+  /** The stored record for a key, or the new record an export creates for it. */
+  const recordFor = (k: HumbleKey): KeyRecord =>
+    keys.get(k.id) ?? {
+      id: k.id,
+      name: k.name,
+      steamAppId: null,
+      revealedKey: null,
+      outcome: 'pending',
+      resultCode: null,
+      runId: EXPORT_RUN_ID,
+      updatedAt: clock.now().toISOString()
+    }
+
+  // The runner records a lost reveal itself; only the library cache is dropped here.
+  const revealKey = async (k: HumbleKey): Promise<string | null> => {
+    try {
+      return await humble.revealKey(k)
+    } catch (e) {
+      if (e instanceof RevealUnknownError) library = null
+      throw e
+    }
+  }
+
+  /** A run saves key texts to the store, not to the cached library: copy them before an export reads it. */
+  const fillSavedText = (list: HumbleKey[]): void => {
+    for (const k of list) k.revealedKey ??= keys.get(k.id)?.revealedKey ?? null
+  }
+
+  /** Reveals one key for the CSV. Call fillSavedText first, so a key with saved text is never asked for. */
+  const revealForExport = async (k: HumbleKey): Promise<void> => {
+    if (k.revealedKey !== null) return
+    // Humble does not reveal gifted, expired or non-redeemable keys; they go into the CSV without key text.
+    if (k.isGift || k.isExpired || !k.redeemable) return
+    let v: string | null
+    try {
+      v = await humble.revealKey(k)
+    } catch (e) {
+      if (e instanceof RevealUnknownError) {
+        // Humble may already have used the key: record it and read the library again next time.
+        library = null
+        await keys.upsert({
+          ...recordFor(k),
+          outcome: 'error',
+          resultCode: REVEAL_UNKNOWN,
+          revealedKey: null,
+          updatedAt: clock.now().toISOString()
+        })
+      }
+      throw e
+    }
+    if (!v) return
+    try {
+      await keys.upsert({ ...recordFor(k), revealedKey: v })
+    } finally {
+      // Set even when the save failed: the key is already used and must reach the file.
+      k.revealedKey = v
+    }
+  }
 
   const api: Handlers = {
     getSettings: async () => settings.get(),
@@ -198,8 +258,8 @@ export function createHandlers(ctx: AppContext): Handlers {
     },
     status: async () => {
       const [humbleIn, steamIn] = await Promise.all([
-        platform.checkSignedIn('humble').catch(() => false),
-        platform.checkSignedIn('steam').catch(() => false)
+        platform.checkSignedIn('humble'),
+        platform.checkSignedIn('steam')
       ])
       return { humble: humbleIn, steam: steamIn }
     },
@@ -210,7 +270,8 @@ export function createHandlers(ctx: AppContext): Handlers {
       return {
         keys: lib.keys.length,
         steamKeys: steamKeys(lib.keys).length,
-        failedOrders: lib.failedOrders
+        failedOrders: lib.failedOrders,
+        unpickedMonths: lib.unpickedMonths
       }
     },
 
@@ -223,7 +284,7 @@ export function createHandlers(ctx: AppContext): Handlers {
     },
 
     startRun: async (ids) => {
-      if (activeRunner) throw new Error('A run is already active')
+      assertIdle()
       // Redeeming changes what Steam owns; the next review must not reuse the cached list.
       owned = null
       const wanted = new Set(ids)
@@ -232,7 +293,7 @@ export function createHandlers(ctx: AppContext): Handlers {
         .map((it) => it.key)
       const send = (e: RunEvent): void => platform.send('gizmo:run-event', e)
       const runner = new RedeemRunner({
-        reveal: (k) => humble.revealKey(k),
+        reveal: revealKey,
         register: (key) => steam.registerKey(key),
         store: keys,
         clock,
@@ -269,70 +330,6 @@ export function createHandlers(ctx: AppContext): Handlers {
       throw new Error('onLibraryProgress is implemented in the preload')
     },
 
-    listChoiceMonths: async () => {
-      const lib = await requireLibrary()
-      let sessionCheck: Promise<unknown> | undefined
-      const results = await mapLimit(findChoiceOrders(lib.orders), 4, async (order) => {
-        try {
-          return await humble.getChoiceMonth(order)
-        } catch (e) {
-          if (!(e instanceof ChoicePageRedirectError)) throw e
-          // Humble redirects a month page it will not open. Confirm the session is still
-          // valid first, so a signed-out user still gets the sign-in prompt.
-          sessionCheck ??= humble.listOrderGamekeys()
-          await sessionCheck
-          return 'locked' as const
-        }
-      })
-      const found = results.filter((m): m is ChoiceMonth => m !== null && m !== 'locked')
-      const locked = results.filter((m) => m === 'locked').length
-      months = new Map(found.map((m) => [m.gamekey, m]))
-      return { months: found, locked }
-    },
-
-    claimChoices: async (monthGamekey, identifiers) => {
-      let month = months.get(monthGamekey)
-      const failed: string[] = []
-      for (const identifier of identifiers) {
-        const game = month?.games.find((g) => g.identifier === identifier)
-        if (!month || !game || !game.claimable || !game.gamekey) {
-          failed.push(identifier)
-          continue
-        }
-        try {
-          const ok = await humble.chooseContent(game.gamekey, month.parentIdentifier, identifier)
-          if (!ok) failed.push(identifier)
-          else {
-            const left = { ...month, games: month.games.filter((g) => g.identifier !== identifier) }
-            months.set(monthGamekey, left)
-            month = left
-          }
-        } catch (e) {
-          if (e instanceof SessionExpiredError) throw e
-          failed.push(identifier)
-        }
-      }
-      if (month && library) {
-        try {
-          const refreshed = await humble.getOrders([monthGamekey])
-          if (refreshed.orders.length > 0) {
-            const lib = library as Library
-            const fresh = refreshed.orders[0]
-            const idx = lib.orders.findIndex(
-              (o) => (o as { gamekey?: unknown } | null)?.gamekey === monthGamekey
-            )
-            if (idx >= 0) lib.orders[idx] = fresh
-            else lib.orders.push(fresh)
-            lib.keys = extractKeys(lib.orders)
-          }
-        } catch (e) {
-          if (e instanceof SessionExpiredError) throw e
-          // the claims went through; a stale cache is acceptable
-        }
-      }
-      return { failed }
-    },
-
     openExternal: async (url) => {
       if (isExternalAllowed(url)) await platform.openExternal(url)
     },
@@ -344,31 +341,11 @@ export function createHandlers(ctx: AppContext): Handlers {
         .map((r) => ({ ...r, revealedKey: null })),
 
     exportCsv: async (opts) => {
+      if (opts.revealAll) assertIdle()
       const lib = await requireLibrary()
+      fillSavedText(lib.keys)
       const selected = selectExportKeys(lib.keys, opts)
-      if (opts.revealAll) {
-        for (const k of selected) {
-          if (k.revealedKey !== null) continue
-          const v = await humble.revealKey(k)
-          if (!v) continue
-          k.revealedKey = v
-          const existing = keys.get(k.id)
-          if (existing) {
-            if (existing.revealedKey === null) await keys.upsert({ ...existing, revealedKey: v })
-          } else {
-            await keys.upsert({
-              id: k.id,
-              name: k.name,
-              steamAppId: k.steamAppId,
-              revealedKey: v,
-              outcome: 'pending',
-              resultCode: null,
-              runId: EXPORT_RUN_ID,
-              updatedAt: clock.now().toISOString()
-            })
-          }
-        }
-      }
+      // Everything that can fail runs before the first reveal, so a failure costs no gift link.
       let ownership: Map<string, Ownership> | null = null
       if (opts.withOwnership) {
         const owned = await steam.getOwned()
@@ -378,17 +355,44 @@ export function createHandlers(ctx: AppContext): Handlers {
             .map((k) => [k.id, classifyOwnership(k, owned).ownership])
         )
       }
-      const csv = toExportCsv(selected, ownership)
       const path = await platform.showSaveDialog(exportName(clock.now()))
       if (path === null) return { saved: false }
-      await platform.writeFile(path, csv)
-      return { saved: true, path }
+      if (!opts.revealAll) {
+        await platform.writeFile(path, toExportCsv(selected, ownership))
+        return { saved: true, path }
+      }
+      // A run may have started while the dialog was open; nothing awaits between this check and the claim.
+      assertIdle()
+      fillSavedText(selected)
+      stopExport = false
+      let release: () => void = () => undefined
+      exportDone = new Promise<void>((resolve) => (release = resolve))
+      try {
+        for (const k of selected) {
+          if (stopExport) break
+          await revealForExport(k)
+        }
+      } catch {
+        // Keys left without text are counted in notRevealed; the file still holds the rest.
+      }
+      try {
+        await platform.writeFile(path, toExportCsv(selected, ownership))
+      } finally {
+        exportDone = null
+        release()
+      }
+      const notRevealed = selected.filter(
+        (k) => k.revealedKey === null && !k.isGift && !k.isExpired
+      ).length
+      return { saved: true, path, ...(notRevealed > 0 ? { notRevealed } : {}) }
     },
 
     deleteAllData: async () => {
       activeRunner?.stop()
-      // The runner may still be mid-attempt; wait so its last upsert cannot land after the wipe.
+      stopExport = true
+      // The runner or an export may still be mid-attempt; wait so its last upsert cannot land after the wipe.
       await runDone
+      if (exportDone) await exportDone
       clearCaches()
       await keys.deleteAll()
       ctx.onDataReset?.()
@@ -407,11 +411,12 @@ export function createHandlers(ctx: AppContext): Handlers {
     __waitForRun: () => runDone,
     isRunActive: () => activeRunner !== null,
     peekWillRedeemIds: async () => {
-      // Local variables only: the user's library, review and choice caches must stay as they are.
-      const gamekeys = await humble.listOrderGamekeys()
-      const { orders } = await humble.getOrders(gamekeys)
+      // Writes nothing and touches no cache. Only a complete library is safe to compare.
+      const lib = await humble.loadLibrary()
+      if (lib.failedOrders > 0) throw new Error('library incomplete')
+      const records = applyHistoryMoves(keys.all(), planHistoryMoves(keys.all(), lib.keys))
       const owned = await steam.getOwned()
-      return buildReviewList(extractKeys(orders), owned, keys.all())
+      return buildReviewList(lib.keys, owned, records)
         .filter((it) => it.group === 'will_redeem' && it.ticked)
         .map((it) => it.key.id)
     }
@@ -420,24 +425,6 @@ export function createHandlers(ctx: AppContext): Handlers {
   const wrapped = { ...api } as Record<string, unknown>
   for (const name of IPC_METHODS) wrapped[name] = wrap(api[name] as AnyAsync)
   return wrapped as Handlers
-}
-
-/** Maps items with at most `limit` calls in flight, keeping results in input order. */
-async function mapLimit<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const out: R[] = new Array(items.length)
-  let next = 0
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const i = next++
-      out[i] = await fn(items[i])
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return out
 }
 
 /** Only our own page may call the bridge: a file: URL in production, the dev server in dev. */

@@ -22,12 +22,16 @@ const GROUP_ORDER: ReviewGroup[] = [
   'done_before'
 ]
 
-function classify(
-  key: HumbleKey,
-  record: KeyRecord | undefined,
-  owned: OwnedData,
-  index: TitleIndex
-): ReviewItem {
+// A key has text when Humble shows it or a saved record holds it.
+function hasText(key: HumbleKey, record: KeyRecord | undefined): boolean {
+  return (key.revealedKey ?? record?.revealedKey ?? null) !== null
+}
+
+function unrevealable(key: HumbleKey, record: KeyRecord | undefined): boolean {
+  return (key.isGift || key.isExpired) && !hasText(key, record)
+}
+
+function classify(key: HumbleKey, record: KeyRecord | undefined, index: TitleIndex): ReviewItem {
   const item = (
     group: ReviewGroup,
     ticked: boolean,
@@ -55,7 +59,7 @@ function classify(
     if (record.outcome === 'pending') return item('will_redeem', true, true)
   }
 
-  const { ownership, matchedName } = classifyOwnershipIndexed(key, owned, index)
+  const { ownership, matchedName } = classifyOwnershipIndexed(key, index)
   if (ownership === 'owned') return item('owned', false, true)
   if (ownership === 'maybe') return item('maybe_owned', false, true, [], matchedName)
   return item('will_redeem', true, true)
@@ -70,7 +74,6 @@ function markDuplicates(items: ReviewItem[]): void {
   }
   for (const it of items) {
     if (it.group !== 'will_redeem' || !it.ticked) continue
-    if (it.key.steamAppId !== null) add(`id:${it.key.steamAppId}`, it)
     // Titles that normalize to nothing (e.g. CJK) must not all share one bucket.
     const tokens = normalizeTitle(it.key.name)
     if (tokens.length > 0) add(`t:${tokens.join(' ')}`, it)
@@ -96,14 +99,25 @@ export function buildReviewList(
   records: Map<string, KeyRecord>
 ): ReviewItem[] {
   const index = buildTitleIndex(owned)
+  // Given-away or expired keys cannot be revealed on Humble: left out unless the key text is known.
   const items = keys
-    .filter((k) => k.isSteam)
-    .map((k) => classify(k, records.get(k.id), owned, index))
+    .filter((k) => k.isSteam && !unrevealable(k, records.get(k.id)))
+    .map((k) => classify(k, records.get(k.id), index))
+
+  // Before duplicate marking, so an unusable copy never keeps the place of a usable one.
+  for (const it of items) {
+    if (!it.tickable || it.key.redeemable || hasText(it.key, records.get(it.key.id))) continue
+    it.ticked = false
+    it.tickable = false
+    it.reasons = ['unavailable']
+  }
 
   markDuplicates(items)
 
   for (const it of items) {
-    if (it.key.revealedKey === null) it.reasons.push('unrevealed')
+    if (it.key.revealedKey === null && !it.reasons.includes('unavailable')) {
+      it.reasons.push('unrevealed')
+    }
   }
 
   const rank = (g: ReviewGroup): number => GROUP_ORDER.indexOf(g)

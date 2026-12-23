@@ -94,6 +94,58 @@ describe('History', () => {
     })
   })
 
+  it('warns that keys were not revealed, with the count, after a save', async () => {
+    mockGizmo({
+      exportCsv: vi.fn(async () => ({ saved: true, path: '/tmp/k.csv', notRevealed: 1 }))
+    })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(await screen.findByText('Saved to /tmp/k.csv')).toBeTruthy()
+    expect(
+      screen.getByText("1 key couldn't be revealed. Its key column is empty in the file.")
+    ).toBeTruthy()
+  })
+
+  it('uses the plural warning for several keys', async () => {
+    mockGizmo({
+      exportCsv: vi.fn(async () => ({ saved: true, path: '/tmp/k.csv', notRevealed: 3 }))
+    })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(
+      await screen.findByText("3 keys couldn't be revealed. Their key column is empty in the file.")
+    ).toBeTruthy()
+  })
+
+  it('shows no warning when notRevealed is missing', async () => {
+    mockGizmo({ exportCsv: vi.fn(async () => ({ saved: true, path: '/tmp/k.csv' })) })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(await screen.findByText('Saved to /tmp/k.csv')).toBeTruthy()
+    expect(screen.queryByText(/couldn't be revealed/)).toBeNull()
+  })
+
+  it('clears the warning when a new export starts', async () => {
+    const exportCsv = vi
+      .fn()
+      .mockResolvedValueOnce({ saved: true, path: '/tmp/k.csv', notRevealed: 2 })
+      .mockReturnValueOnce(new Promise(() => undefined))
+    mockGizmo({ exportCsv })
+    renderScreen()
+    await screen.findByText('Nothing redeemed yet.')
+    openExport()
+    fireEvent.click(saveBtn())
+    expect(await screen.findByText(/2 keys couldn't be revealed/)).toBeTruthy()
+    fireEvent.click(saveBtn())
+    await waitFor(() => expect(screen.queryByText(/couldn't be revealed/)).toBeNull())
+  })
+
   it('shows nothing when the save dialog is cancelled', async () => {
     const api = mockGizmo()
     renderScreen()

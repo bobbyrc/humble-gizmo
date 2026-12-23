@@ -248,6 +248,7 @@ Shared by Review, Run, History and Settings:
 - Header: H1 `Ready to redeem <span class="num">N</span>` on one line (or "Redeem" when nothing is
   listed, while loading, and above a load error). Actions right: Refresh (secondary), "Redeem N" (primary, disabled at 0).
 - Warn/danger banners under the header, 16px apart.
+- Below the failed-orders banner, when `unpickedMonths` > 0 (also with an empty list): a warn banner with `unpickedMonthsNote(n)`, telling the user to pick games on the Humble website and press Refresh.
 - **Group tabs** (`Tabs`, label "Key groups"): one tab per non-empty group in `GROUP_ORDER`, label
   `GROUP_LABELS[group]`, count = items in group. `maybe_owned` tone `warn`, `failed_before` tone
   `danger`. Default selection: `will_redeem` if present, else the first tab. Switching tabs
@@ -267,9 +268,8 @@ Shared by Review, Run, History and Settings:
   unchecked when none; clicking ticks all, or unticks all when all were ticked; disabled when
   the group has none tickable. Its aria-label is "Tick all <group>" / "Untick all <group>".
 - Rows (`.sheet-row`, same grid, height `--row-h`): checkbox; game name (15px 500; untickable rows
-  `--ink-2`); From in `.data`: `${bundle} · ${year}` from `item.key.bundle` and the first four
-  digits of `item.key.purchased`; either part may be missing; "—" when both are; ellipsis on
-  overflow with a `title`; Note: the existing tags, left-aligned, gap 6px. Make the `Checkbox`
+  `--ink-2`); From in `.data`: `item.key.bundle`, or "—" when there is none; ellipsis on
+  overflow with a `title`; Note: the existing tags, left-aligned, gap 6px, plus a `muted` pill "not available on Humble" (`UNAVAILABLE_LABEL`) on unticked rows Humble will not reveal. Make the `Checkbox`
   wrapper `display: contents` inside rows so the input and label fall into the first two columns.
 - **The stub:** the sheet's first 64px (row padding + tick column) is the coupon's tear-off stub, tinted `color-mix(in srgb, var(--carbon-copy) 60%, var(--sheet))`, separated from the rest by a full-height 1px dashed `--ink-2` tear line, with a 14px semicircle notch (filled `--ground`) cut where the tear line meets the sheet's top and bottom edges.
 - **At 1100px and below** (the app opens at 900px) rows are 56px: the bundle sits under the game name,
@@ -314,6 +314,7 @@ tone="redeemed"` reading "All caught up", then the existing sentence "Nothing ne
   every attempt, including after a failure, asks for the typed REVEAL confirmation.
 - The result sits beside the button that caused it: "Saved to …", "The file wasn't saved. Try again.",
   or "Nothing to export".
+- After a save with keys left unrevealed (`notRevealed` > 0), a warn `Banner` below the foot reads `notRevealedNote(n)`.
 
 ### Settings
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorName, gizmo } from '../gizmo'
 import ErrorBanner from '../components/ErrorBanner'
-import { Button, Checkbox, ConfirmDialog, Spinner, Stamp } from '../components/ui'
+import { Banner, Button, Checkbox, ConfirmDialog, Spinner, Stamp } from '../components/ui'
 import { CODE_LABELS } from '../../core/steamCodes'
 import type { KeyRecord } from '../../shared/types'
+import { notRevealedNote } from '../../shared/copy'
 import '../components/history/history.css'
 
 function ResultStamp({ record }: { record: KeyRecord }): React.JSX.Element {
@@ -38,6 +39,7 @@ export default function History(): React.JSX.Element {
   const [revealAll, setRevealAll] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [savedPath, setSavedPath] = useState<string | null>(null)
+  const [notRevealed, setNotRevealed] = useState(0)
   const [exporting, setExporting] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const headerRef = useRef<HTMLDivElement>(null)
@@ -76,6 +78,7 @@ export default function History(): React.JSX.Element {
   async function runExport(): Promise<void> {
     setConfirming(false)
     setSavedPath(null)
+    setNotRevealed(0)
     setExportError(null)
     setExporting(true)
     try {
@@ -86,7 +89,10 @@ export default function History(): React.JSX.Element {
         withOwnership,
         revealAll
       })
-      if (res.saved) setSavedPath(res.path ?? '')
+      if (res.saved) {
+        setSavedPath(res.path ?? '')
+        setNotRevealed(res.notRevealed ?? 0)
+      }
     } catch (e) {
       setExportError(e)
     } finally {
@@ -103,6 +109,7 @@ export default function History(): React.JSX.Element {
   function closeExport(): void {
     setExportError(null)
     setSavedPath(null)
+    setNotRevealed(0)
     setExportOpen(false)
   }
 
@@ -174,6 +181,9 @@ export default function History(): React.JSX.Element {
               Save CSV file…
             </Button>
           </div>
+          {savedPath !== null && notRevealed > 0 && (
+            <Banner tone="warn">{notRevealedNote(notRevealed)}</Banner>
+          )}
         </section>
       )}
       {showSheet && (

@@ -1,26 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RedeemRunner, systemClock, type Clock } from '../../src/core/runner'
 import { SessionExpiredError } from '../../src/shared/errors'
+import { RevealUnknownError } from '../../src/core/revealUnknown'
 import type { HumbleKey, KeyRecord, RunEvent } from '../../src/shared/types'
 
 const HOUR = 3_600_000
 
 function mkKey(n: number, revealedKey: string | null = null): HumbleKey {
   return {
-    id: `gk:${n}:m${n}`,
-    gamekey: 'gk',
-    keyindex: n,
+    id: `k-${n}`,
+    libraryPath: '/home/library/x',
     machineName: `m${n}`,
     name: `Game ${n}`,
     keyTypeName: 'Steam',
     isSteam: true,
-    steamAppId: 1000 + n,
     revealedKey,
     isGift: false,
-    isExpired: false
+    isExpired: false,
+    redeemable: true
   }
 }
 
+const numOf = (k: HumbleKey): number => Number(k.id.slice(2))
 const GOOD = (n: number): string => `AAAAA-BBBBB-CCC${n}${n}`
 
 class FakeClock implements Clock {
@@ -59,7 +60,7 @@ function setup(opts: {
   const runner = new RedeemRunner({
     reveal: async (k) => {
       log.push(`reveal:${k.id}`)
-      return opts.reveal ? opts.reveal(k) : GOOD(k.keyindex)
+      return opts.reveal ? opts.reveal(k) : GOOD(numOf(k))
     },
     register: async (key) => {
       log.push(`register:${key}`)
@@ -103,7 +104,7 @@ describe('RedeemRunner', () => {
     const rec = records.get(mkKey(1).id)!
     expect(rec).toMatchObject({
       name: 'Game 1',
-      steamAppId: 1001,
+      steamAppId: null,
       runId: 'run1',
       outcome: 'redeemed',
       resultCode: 0,
@@ -124,7 +125,7 @@ describe('RedeemRunner', () => {
 
   it('records a null reveal as error -1 and continues', async () => {
     const { runner, records } = setup({
-      reveal: async (k) => (k.keyindex === 1 ? null : GOOD(k.keyindex))
+      reveal: async (k) => (numOf(k) === 1 ? null : GOOD(numOf(k)))
     })
     const summary = await runner.run([mkKey(1), mkKey(2)], 'r')
     expect(records.get(mkKey(1).id)).toMatchObject({ outcome: 'error', resultCode: -1 })
@@ -153,7 +154,7 @@ describe('RedeemRunner', () => {
     const stored: KeyRecord = {
       id: mkKey(1).id,
       name: 'Game 1',
-      steamAppId: 1001,
+      steamAppId: null,
       revealedKey: GOOD(1),
       outcome: 'pending',
       resultCode: null,
@@ -170,8 +171,8 @@ describe('RedeemRunner', () => {
     const mk = (k: HumbleKey, outcome: KeyRecord['outcome']): KeyRecord => ({
       id: k.id,
       name: k.name,
-      steamAppId: k.steamAppId,
-      revealedKey: GOOD(k.keyindex),
+      steamAppId: null,
+      revealedKey: GOOD(numOf(k)),
       outcome,
       resultCode: 0,
       runId: 'old',
@@ -265,6 +266,41 @@ describe('RedeemRunner', () => {
     expect(summary).toEqual({ redeemed: 1, owned: 0, errors: 0, remaining: 1 })
     expect(events.at(-1)).toEqual({ type: 'stopped', reason: 'user' })
     expect(records.has(mkKey(2).id)).toBe(false)
+  })
+})
+
+describe('RedeemRunner lost reveal answer', () => {
+  it('records -3 once, never calls Steam, and stops the run', async () => {
+    const { runner, records, events, log } = setup({
+      reveal: async () => {
+        throw new RevealUnknownError()
+      }
+    })
+    await expect(runner.run([mkKey(1), mkKey(2)], 'r')).rejects.toBeInstanceOf(RevealUnknownError)
+    expect(records.get(mkKey(1).id)).toMatchObject({
+      outcome: 'error',
+      resultCode: -3,
+      revealedKey: null
+    })
+    expect(log).toEqual([`reveal:${mkKey(1).id}`, `upsert:${mkKey(1).id}:error`])
+    expect(records.has(mkKey(2).id)).toBe(false)
+    expect(events.at(-1)).toEqual({ type: 'key-done', id: mkKey(1).id, outcome: 'error', code: -3 })
+  })
+
+  it('keeps the steamAppId of a stored record', async () => {
+    const stored: KeyRecord = {
+      id: mkKey(1).id,
+      name: 'Game 1',
+      steamAppId: 77,
+      revealedKey: GOOD(1),
+      outcome: 'pending',
+      resultCode: null,
+      runId: 'old',
+      updatedAt: 'x'
+    }
+    const { runner, records } = setup({ initial: [stored] })
+    await runner.run([mkKey(1)], 'r')
+    expect(records.get(mkKey(1).id)?.steamAppId).toBe(77)
   })
 })
 

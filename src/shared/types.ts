@@ -1,20 +1,18 @@
 export type HumbleKey = {
-  id: string;               // `${gamekey}:${keyindex}:${machineName}`
-  gamekey: string;
-  keyindex: number;
-  machineName: string;      // tpk.machine_name
-  name: string;             // tpk.human_name, trimmed
-  keyTypeName: string;      // tpk.key_type_human_name
-  isSteam: boolean;         // tpk has a `steam_app_id` property (even if null)
-  steamAppId: number | null;// null when missing or 0
-  revealedKey: string | null; // tpk.redeemed_key_val
-  isGift: boolean;
+  id: string;               // Humble's entitlement id
+  libraryPath: string;      // the key's own page: /home/library/<id> or /home/library/group/<id>
+  machineName: string | null; // Humble's contentId; null on group pages, which do not carry it
+  name: string;
+  keyTypeName: string;
+  isSteam: boolean;
+  revealedKey: string | null;
+  isGift: boolean;          // given away through a gift link
   isExpired: boolean;
-  bundle?: string;          // the order's product.human_name, trimmed
-  purchased?: string;       // the order's created timestamp, as Humble sends it
+  redeemable: boolean;      // false: Humble will not reveal it, so never ask
+  bundle?: string;          // the purchase it came from
 };
 export type Ownership = 'owned' | 'maybe' | 'not_owned';
-export type OwnedData = { ids: Set<number>; names: Map<number, string> };
+export type OwnedData = { names: Map<number, string> };
 export type Outcome = 'pending' | 'redeemed' | 'owned' | 'error';
 export type KeyRecord = {
   id: string; name: string; steamAppId: number | null;
@@ -22,22 +20,10 @@ export type KeyRecord = {
   runId: string; updatedAt: string; // ISO 8601
 };
 export type ReviewGroup = 'will_redeem' | 'maybe_owned' | 'owned' | 'failed_before' | 'done_before';
-export type ReviewReason = 'duplicate' | 'unrevealed' | 'terminal_error' | 'retryable_error';
+export type ReviewReason = 'duplicate' | 'unrevealed' | 'terminal_error' | 'retryable_error' | 'unavailable';
 export type ReviewItem = {
   key: HumbleKey; group: ReviewGroup; ticked: boolean; tickable: boolean;
   reasons: ReviewReason[]; matchedName?: string;
-};
-export type ChoiceGame = {
-  identifier: string;        // display_item_machine_name
-  title: string;
-  rating: { text: string; percent: number | null } | null;
-  claimable: boolean;        // has tpkds
-  gamekey: string | null;    // tpkds[0].gamekey
-};
-export type ChoiceMonth = {
-  gamekey: string; name: string; choiceUrl: string; created: string;
-  usesChoices: boolean; choicesRemaining: number; parentIdentifier: string;
-  games: ChoiceGame[];
 };
 export type RunEvent =
   | { type: 'key-start'; id: string }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { LibraryProgress } from '../../src/shared/ipc'
 import type { ReviewItem, ReviewGroup, RunEvent } from '../../src/shared/types'
-import { UNREVEALED_LABEL } from '../../src/shared/copy'
+import { UNAVAILABLE_LABEL, UNREVEALED_LABEL } from '../../src/shared/copy'
 import { bridgeError, mockGizmo } from './mockGizmo'
 import { NavProvider, useNav } from '../../src/renderer/nav'
 import Review from '../../src/renderer/screens/Review'
@@ -28,17 +28,16 @@ function item(
 ): ReviewItem {
   return {
     key: {
-      id: `g:${n}:m${n}`,
-      gamekey: 'g',
-      keyindex: n,
+      id: `k-${n}`,
+      libraryPath: `/home/library/k-${n}`,
       machineName: `m${n}`,
       name: `Game ${n}`,
       keyTypeName: 'steam',
       isSteam: true,
-      steamAppId: n,
       revealedKey: null,
       isGift: false,
-      isExpired: false
+      isExpired: false,
+      redeemable: true
     },
     group,
     ticked: group === 'will_redeem',
@@ -120,6 +119,18 @@ describe('Review', () => {
     expect(screen.getByText('duplicate')).toBeTruthy()
   })
 
+  it('shows an unavailable key with its pill, unticked and not tickable', async () => {
+    const a = item(1, { tickable: false, ticked: false, reasons: ['unavailable'] })
+    a.key.redeemable = false
+    mockGizmo({ buildReview: vi.fn(async () => [a, item(2)]) })
+    renderReview()
+    expect(await screen.findByText(UNAVAILABLE_LABEL)).toBeTruthy()
+    const box = screen.getByLabelText('Game 1') as HTMLInputElement
+    expect(box.disabled).toBe(true)
+    expect(box.checked).toBe(false)
+    expect(screen.queryByText(UNREVEALED_LABEL)).toBeNull()
+  })
+
   it('shows only the selected group, its hint and matches pill', async () => {
     mockGizmo({
       buildReview: vi.fn(async () => [
@@ -167,8 +178,8 @@ describe('Review', () => {
     fireEvent.click(screen.getByLabelText('Game 1'))
     fireEvent.click(screen.getByRole('button', { name: 'Redeem 1' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('run'))
-    expect(api.startRun).toHaveBeenCalledWith(['g:2:m2'])
-    expect(nameFor('g:1:m1')).toBe('Game 1')
+    expect(api.startRun).toHaveBeenCalledWith(['k-2'])
+    expect(nameFor('k-1')).toBe('Game 1')
     expect(nameFor('unknown')).toBe('unknown')
   })
 
@@ -215,7 +226,7 @@ describe('Review', () => {
     renderReview()
     await screen.findByRole('button', { name: 'Redeem 1' })
     fireEvent.click(screen.getByRole('button', { name: 'Redeem 1' }))
-    await waitFor(() => expect(api.startRun).toHaveBeenCalledWith(['g:1:m1']))
+    await waitFor(() => expect(api.startRun).toHaveBeenCalledWith(['k-1']))
   })
 
   it('calls startRun once on double click and subscribes first', async () => {
@@ -297,7 +308,7 @@ describe('Review', () => {
     renderReview()
     await screen.findByRole('button', { name: 'Redeem 1' })
     const head = screen.getByRole('checkbox', { name: 'Tick all Will redeem' }) as HTMLInputElement
-    expect(head.indeterminate).toBe(true)
+    await waitFor(() => expect(head.indeterminate).toBe(true))
     expect(head.checked).toBe(false)
   })
 
@@ -346,13 +357,12 @@ describe('Review', () => {
     expect(screen.getByRole('button', { name: 'Redeem 1' })).toBeTruthy()
   })
 
-  it('shows bundle and purchase year in the From cell, or a dash', async () => {
+  it('shows the bundle in the From cell, or a dash', async () => {
     const a = item(1)
     a.key.bundle = 'Humble Indie Bundle 19'
-    a.key.purchased = '2018-03-06T18:00:23.123'
     mockGizmo({ buildReview: vi.fn(async () => [a, item(2)]) })
     renderReview()
-    expect(await screen.findByText('Humble Indie Bundle 19 · 2018')).toBeTruthy()
+    expect(await screen.findByText('Humble Indie Bundle 19')).toBeTruthy()
     expect(screen.getByText('—')).toBeTruthy()
   })
 
@@ -372,7 +382,7 @@ describe('Review refresh and reattach', () => {
     mockGizmo({
       loadLibrary: vi.fn(async () => {
         order.push('load')
-        return { keys: 1, steamKeys: 1, failedOrders: 0 }
+        return { keys: 1, steamKeys: 1, failedOrders: 0, unpickedMonths: 0 }
       }),
       buildReview: vi.fn(async () => {
         order.push('build')
@@ -385,15 +395,84 @@ describe('Review refresh and reattach', () => {
   })
 
   it('warns when some orders failed to load', async () => {
-    mockGizmo({ loadLibrary: vi.fn(async () => ({ keys: 1, steamKeys: 1, failedOrders: 3 })) })
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 1,
+        steamKeys: 1,
+        failedOrders: 3,
+        unpickedMonths: 0
+      }))
+    })
     renderReview()
     expect(await screen.findByText("Couldn't load 3 orders — try again later")).toBeTruthy()
   })
 
   it('uses the singular for one failed order', async () => {
-    mockGizmo({ loadLibrary: vi.fn(async () => ({ keys: 1, steamKeys: 1, failedOrders: 1 })) })
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 1,
+        steamKeys: 1,
+        failedOrders: 1,
+        unpickedMonths: 0
+      }))
+    })
     renderReview()
     expect(await screen.findByText("Couldn't load 1 order — try again later")).toBeTruthy()
+  })
+
+  it('shows the Choice note with the exact text for one month', async () => {
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 1,
+        steamKeys: 1,
+        failedOrders: 0,
+        unpickedMonths: 1
+      }))
+    })
+    renderReview()
+    expect(
+      await screen.findByText(
+        '1 Humble Choice month has games left to pick. Choose them on the Humble website, then press Refresh.'
+      )
+    ).toBeTruthy()
+  })
+
+  it('shows the Choice note with the exact text for several months', async () => {
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 1,
+        steamKeys: 1,
+        failedOrders: 0,
+        unpickedMonths: 2
+      }))
+    })
+    renderReview()
+    expect(
+      await screen.findByText(
+        '2 Humble Choice months have games left to pick. Choose them on the Humble website, then press Refresh.'
+      )
+    ).toBeTruthy()
+  })
+
+  it('shows no Choice note when no month is unpicked', async () => {
+    mockGizmo({ buildReview: vi.fn(async () => [item(1)]) })
+    renderReview()
+    await screen.findByRole('button', { name: 'Redeem 1' })
+    expect(screen.queryByText(/Humble Choice month/)).toBeNull()
+  })
+
+  it('shows the Choice note with an empty list', async () => {
+    mockGizmo({
+      loadLibrary: vi.fn(async () => ({
+        keys: 0,
+        steamKeys: 0,
+        failedOrders: 0,
+        unpickedMonths: 1
+      }))
+    })
+    renderReview()
+    expect(await screen.findByText(/1 Humble Choice month has games left/)).toBeTruthy()
+    expect(screen.getByText('All caught up')).toBeTruthy()
   })
 
   it('shows no order warning when none failed', async () => {
@@ -476,7 +555,7 @@ describe('Review refresh and reattach', () => {
 
   it('uses the library handed over by sign in once, then loads again', async () => {
     const g = mockGizmo({ buildReview: vi.fn(async () => [item(1)]) })
-    setFreshLibrary({ keys: 1, steamKeys: 1, failedOrders: 0 })
+    setFreshLibrary({ keys: 1, steamKeys: 1, failedOrders: 0, unpickedMonths: 0 })
     renderReview()
     expect(await screen.findByRole('heading', { name: 'Ready to redeem 1' })).toBeTruthy()
     expect(g.loadLibrary).not.toHaveBeenCalled()

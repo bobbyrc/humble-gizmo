@@ -1,9 +1,11 @@
 // src/shared/ipc.ts — the preload bridge contract, implemented in Task 17
 import type {
-  ChoiceMonth, KeyRecord, ReviewItem, RunEvent, Service, Settings,
+  KeyRecord, ReviewItem, RunEvent, Service, Settings,
 } from './types';
-export type ChoiceListing = { months: ChoiceMonth[]; locked: number }; // locked: picks Humble would not open
-export type LibrarySummary = { keys: number; steamKeys: number; failedOrders: number };
+export type LibrarySummary = {
+  keys: number; steamKeys: number; failedOrders: number;
+  unpickedMonths: number; // Humble Choice months with games left to pick
+};
 export type LibraryProgress = { done: number; total: number };
 export type GizmoApi = {
   getSettings(): Promise<Settings>;
@@ -17,11 +19,9 @@ export type GizmoApi = {
   stopRun(): Promise<void>;
   onRunEvent(cb: (e: RunEvent) => void): () => void; // returns unsubscribe
   onLibraryProgress(cb: (p: LibraryProgress) => void): () => void; // returns unsubscribe
-  listChoiceMonths(): Promise<ChoiceListing>;
-  claimChoices(monthGamekey: string, identifiers: string[]): Promise<{ failed: string[] }>;
   openExternal(url: string): Promise<void>;        // only humblebundle.com / steampowered.com / github.com release URLs
   history(): Promise<KeyRecord[]>;
-  exportCsv(opts: ExportOptions & { revealAll: boolean; withOwnership: boolean }): Promise<{ saved: boolean; path?: string }>;
+  exportCsv(opts: ExportOptions & { revealAll: boolean; withOwnership: boolean }): Promise<{ saved: boolean; path?: string; notRevealed?: number }>; // notRevealed: keys left without key text by a reveal-all
   deleteAllData(): Promise<void>;
   checkForUpdatesNow(): Promise<'none' | 'available' | 'error'>;
   storageEncrypted(): Promise<boolean>;
